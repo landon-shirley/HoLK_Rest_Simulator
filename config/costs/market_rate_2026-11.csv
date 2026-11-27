@@ -1,0 +1,21 @@
+ingredient_id,unit_cost,product,price_per_unit,price_unit,price_units_per_sim_unit,yield,estimate,source,as_of
+tuna,27.6471,"Tuna, sushi grade",23.5000,lb,1,0.85,yes,"Market-rate estimate from public US wholesale foodservice prices, Nov 2026 (not a vendor quote)",2026-11-25
+calamari,6.5000,Calamari,6.5000,lb,1,1,yes,"Market-rate estimate from public US wholesale foodservice prices, Nov 2026 (not a vendor quote)",2026-11-25
+salmon,13.3333,Salmon,8.0000,lb,1,0.6,yes,"Market-rate estimate from public US wholesale foodservice prices, Nov 2026 (not a vendor quote)",2026-11-25
+tenderloin,27.5385,Beef tenderloin,17.9000,lb,1,0.65,yes,"Market-rate estimate from public US wholesale foodservice prices, Nov 2026 (not a vendor quote)",2026-11-25
+short_rib,11.5000,Beef short rib,11.5000,lb,1,1,yes,"Market-rate estimate from public US wholesale foodservice prices, Nov 2026 (not a vendor quote)",2026-11-25
+chicken,3.7500,Whole chicken,3.7500,lb,1,1,yes,"Market-rate estimate from public US wholesale foodservice prices, Nov 2026 (not a vendor quote)",2026-11-25
+arborio,2.7273,Arborio rice,2.7273,lb,1,1,yes,"Market-rate estimate from public US wholesale foodservice prices, Nov 2026 (not a vendor quote)",2026-11-25
+chocolate,10.4541,Chocolate,10.4541,lb,1,1,yes,"Market-rate estimate from public US wholesale foodservice prices, Nov 2026 (not a vendor quote)",2026-11-25
+sugar,0.7600,Sugar,0.7600,lb,1,1,yes,"Market-rate estimate from public US wholesale foodservice prices, Nov 2026 (not a vendor quote)",2026-11-25
+tomatoes,4.6667,Heirloom tomatoes,4.2000,lb,1,0.9,yes,"Market-rate estimate from public US wholesale foodservice prices, Nov 2026 (not a vendor quote)",2026-11-25
+arugula,6.1111,Arugula,5.5000,lb,1,0.9,yes,"Market-rate estimate from public US wholesale foodservice prices, Nov 2026 (not a vendor quote)",2026-11-25
+mushrooms,10.0000,"Mushrooms, wild or mixed",9.0000,lb,1,0.9,yes,"Market-rate estimate from public US wholesale foodservice prices, Nov 2026 (not a vendor quote)",2026-11-25
+herbs,1.2500,"Fresh herbs (parsley, thyme, tarragon)",0.7500,oz,1,0.6,yes,"Market-rate estimate from public US wholesale foodservice prices, Nov 2026 (not a vendor quote)",2026-11-25
+lemons,0.3000,Lemons,0.3000,each,1,1,yes,"Market-rate estimate from public US wholesale foodservice prices, Nov 2026 (not a vendor quote)",2026-11-25
+potatoes,0.7529,Potatoes,0.6400,lb,1,0.85,yes,"Market-rate estimate from public US wholesale foodservice prices, Nov 2026 (not a vendor quote)",2026-11-25
+burrata,3.3325,Burrata,6.6650,lb,0.5,1,yes,"Market-rate estimate from public US wholesale foodservice prices, Nov 2026 (not a vendor quote)",2026-11-25
+cream,4.2500,Heavy cream,4.2500,qt,1,1,yes,"Market-rate estimate from public US wholesale foodservice prices, Nov 2026 (not a vendor quote)",2026-11-25
+eggs,0.2500,Eggs,0.2500,each,1,1,yes,"Market-rate estimate from public US wholesale foodservice prices, Nov 2026 (not a vendor quote)",2026-11-25
+parmesan,5.3495,Parmesan,5.3495,lb,1,1,yes,"Market-rate estimate from public US wholesale foodservice prices, Nov 2026 (not a vendor quote)",2026-11-25
+butter,2.1900,Butter,2.1900,lb,1,1,yes,"Market-rate estimate from public US wholesale foodservice prices, Nov 2026 (not a vendor quote)",2026-11-25

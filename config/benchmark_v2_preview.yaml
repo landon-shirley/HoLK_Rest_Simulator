@@ -1,0 +1,1 @@
+cost_source: {type: price_list, path: config/costs/market_rate_2026-11.csv, per_entree_allowance: 1.00}

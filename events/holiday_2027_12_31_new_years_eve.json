@@ -1,0 +1,23 @@
+{
+  "event_id": "new_years_eve_2027",
+  "start_date": "2027-12-31",
+  "end_date": "2027-12-31",
+  "description": "New Year's Eve: lunch sales -50%, closed for dinner, no vendor deliveries (D30, D34).",
+  "visibility": "announced",
+  "impacts": [
+    {
+      "target": "demand.covers.lunch",
+      "operation": "multiply",
+      "value": 0.5
+    },
+    {
+      "target": "demand.covers.dinner",
+      "operation": "set",
+      "value": 0
+    },
+    {
+      "target": "calendar.deliveries",
+      "operation": "disable"
+    }
+  ]
+}

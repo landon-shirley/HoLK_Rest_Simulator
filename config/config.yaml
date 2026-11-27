@@ -1,0 +1,492 @@
+seed_policy:
+  development:
+    minimum: 1000
+    maximum: 1999
+  benchmark:
+    minimum: 9000
+    maximum: 9999
+
+# D66 (Landon 2026-11-24): Benchmark v1 frozen. Benchmark30_v1 = seeds
+# 9001-9030, used only for the A/A test and H1. Runs on these seeds record
+# benchmark_version; no other benchmark seed may be run.
+benchmark_v1:
+  version: v1
+  seeds: [9001, 9002, 9003, 9004, 9005, 9006, 9007, 9008, 9009, 9010,
+          9011, 9012, 9013, 9014, 9015, 9016, 9017, 9018, 9019, 9020,
+          9021, 9022, 9023, 9024, 9025, 9026, 9027, 9028, 9029, 9030]
+
+world:
+  start_date: "2027-01-01"
+  day_count: 395
+  policy_days: 365
+  dayparts:
+    - lunch
+    - dinner
+  demand:
+    base_covers: 300
+    daypart_share:
+      lunch: 0.30
+      dinner: 0.70
+    day_of_week_factors:
+      Monday: 0.75
+      Tuesday: 0.80
+      Wednesday: 0.90
+      Thursday: 1.00
+      Friday: 1.30
+      Saturday: 1.40
+      Sunday: 0.00
+    seasonality:
+      January: 0.85
+      February: 0.90
+      March: 1.00
+      April: 1.05
+      May: 1.10
+      June: 0.95
+      July: 0.90
+      August: 0.90
+      September: 0.95
+      October: 1.00
+      November: 1.05
+      December: 1.15
+  weather:
+    states:
+      good:
+        probability: 0.45
+        demand_factor: 1.02
+      average:
+        probability: 0.40
+        demand_factor: 1.00
+      bad:
+        probability: 0.15
+        demand_factor: 0.97
+    forecast_accuracy_by_lead_days:
+      1: 0.80
+      3: 0.60
+      7: 0.45
+  calendar:
+    weekly_closed_days:
+      - Sunday
+    closure_dates:
+      - date: "2027-11-25"
+        event_id: thanksgiving
+      - date: "2027-12-25"
+        event_id: christmas
+    football:
+      factors:
+        away:
+          evening:
+            lunch: 0.60
+            dinner: 0.60
+          early:
+            lunch: 0.60
+            dinner: 0.80
+        home:
+          evening:
+            lunch: 0.45
+            dinner: 0.45
+          early:
+            lunch: 0.45
+            dinner: 0.45
+      schedule:
+        - date: "2027-09-04"
+          status: away
+          kickoff: early
+        - date: "2027-09-11"
+          status: home
+          kickoff: evening
+        - date: "2027-09-18"
+          status: away
+          kickoff: evening
+        - date: "2027-09-25"
+          status: home
+          kickoff: early
+        - date: "2027-10-02"
+          status: away
+          kickoff: early
+        - date: "2027-10-09"
+          status: home
+          kickoff: evening
+        - date: "2027-10-16"
+          status: away
+          kickoff: evening
+        - date: "2027-10-23"
+          status: home
+          kickoff: early
+        - date: "2027-11-06"
+          status: away
+          kickoff: early
+        - date: "2027-11-13"
+          status: home
+          kickoff: evening
+        - date: "2027-11-20"
+          status: away
+          kickoff: evening
+        - date: "2027-11-27"
+          status: home
+          kickoff: early
+
+vendors:
+  - vendor_id: seafood
+    delivery_weekdays: [Monday, Tuesday, Wednesday, Thursday, Friday, Saturday]
+    lead_time_days: 1
+    minimum_order: 0 # Placeholder: no vendor minimum is calibrated yet.
+    short_shipment_rate: 0.20
+    late_delivery_rate: 0.10
+    short_fill_fraction: [0.70, 0.90]
+    hotshot_recovery_rate: 0.75
+  - vendor_id: produce
+    delivery_weekdays: [Monday, Tuesday, Wednesday, Thursday, Friday, Saturday]
+    lead_time_days: 1
+    minimum_order: 0 # Placeholder: no vendor minimum is calibrated yet.
+    short_shipment_rate: 0.20
+    late_delivery_rate: 0.10
+    short_fill_fraction: [0.70, 0.90]
+    hotshot_recovery_rate: 0.75
+  - vendor_id: meat_dry_goods
+    delivery_weekdays: [Monday, Wednesday, Friday] # Landon 2026-11-23 (D45); was Monday, Thursday
+    delivery_time: afternoon # Landon 2026-11-23 (D46): after lunch, before dinner
+    lead_time_days: 2
+    minimum_order: 0 # Placeholder: no vendor minimum is calibrated yet.
+    short_shipment_rate: 0.02
+    late_delivery_rate: 0.07 # Landon 2026-11-23 (D49); was 0.25
+    short_fill_fraction: [0.70, 0.90]
+    hotshot_recovery_rate: 0.00
+
+menu_items:
+  tuna_tartare:
+    name: Tuna tartare
+    course: starter
+    price: 18
+    substitution_group: Seafood
+  crispy_calamari:
+    name: Crispy calamari
+    course: starter
+    price: 16
+    substitution_group: Seafood
+  burrata_with_heirloom_tomatoes:
+    name: Burrata with heirloom tomatoes
+    course: starter
+    price: 15
+    substitution_group: null
+  pan_seared_salmon:
+    name: Pan-seared salmon
+    course: entree
+    price: 32
+    substitution_group: Seafood
+  filet_mignon:
+    name: Filet mignon
+    course: entree
+    price: 48
+    substitution_group: Red meat
+  roasted_half_chicken:
+    name: Roasted half chicken
+    course: entree
+    price: 26
+    substitution_group: Lighter
+  braised_short_rib:
+    name: Braised short rib
+    course: entree
+    price: 36
+    substitution_group: Red meat
+  wild_mushroom_risotto:
+    name: Wild mushroom risotto
+    course: entree
+    price: 24
+    substitution_group: Lighter
+  chocolate_torte:
+    name: Chocolate torte
+    course: dessert
+    price: 11
+    substitution_group: Desserts
+  creme_brulee:
+    name: Crème brûlée
+    course: dessert
+    price: 10
+    substitution_group: Desserts
+
+sales_mix:
+  entree:
+    lunch:
+      pan_seared_salmon: 0.28
+      roasted_half_chicken: 0.27
+      wild_mushroom_risotto: 0.20
+      braised_short_rib: 0.15
+      filet_mignon: 0.10
+    dinner:
+      pan_seared_salmon: 0.25
+      roasted_half_chicken: 0.20
+      wild_mushroom_risotto: 0.15
+      braised_short_rib: 0.18
+      filet_mignon: 0.22
+  starter:
+    crispy_calamari: 0.40
+    tuna_tartare: 0.30
+    burrata_with_heirloom_tomatoes: 0.30
+  dessert:
+    chocolate_torte: 0.55
+    creme_brulee: 0.45
+  add_on_rates:
+    lunch:
+      starter: 0.25
+      dessert: 0.10
+    dinner:
+      starter: 0.40
+      dessert: 0.25
+
+substitution:
+  share: 0.60
+  groups:
+    starter:
+      - [tuna_tartare, crispy_calamari]
+    entree:
+      - [filet_mignon, braised_short_rib]
+      - [roasted_half_chicken, wild_mushroom_risotto]
+    dessert:
+      - [chocolate_torte, creme_brulee]
+  salmon_86_outcomes:
+    - upper_bound: 0.40
+      action: leave
+    - upper_bound: 0.71
+      action: substitute
+      item_id: roasted_half_chicken
+    - upper_bound: 0.83
+      action: substitute
+      item_id: tuna_tartare
+    - upper_bound: 0.95
+      action: substitute
+      item_id: wild_mushroom_risotto
+    - upper_bound: 1.0
+      action: no_entree
+
+baseline:
+  safety_buffer: 0.30 # Landon calibration 2026-11-23 (D56), from the round-5 sweep; was 0.10
+  protein_safety_buffer: 0.05 # Landon calibration 2026-11-22
+  saturday_seafood_buffer: 0.10 # Placeholder pending Landon's calibration.
+  trailing_weeks: 3 # Landon calibration 2026-11-23 (D44)
+  calendar_adjustment: false # Landon calibration 2026-11-23 (D44): football adjustment off
+  frozen_backup_cases: 2 # Landon 2026-11-23 (D51): two cases of chicken kept in the freezer (was 1 day of use, D50)
+  long_life_cover_days: 7 # Landon 2026-11-23 (D54): at least 7 days of cover on long-life ingredients
+  long_life_min_shelf_days: 14 # D54: shelf life (days) from which an ingredient counts as long-life; shelf-stable always does
+
+# Brunik's Lighthouse (D40, D41, D62). Baseline settings apply unless set here.
+lighthouse:
+  version: 2 # Landon 2026-11-24 (D65): v2 = v1 + vendor late-delivery hedging. v1 (D64) = v0 without the D19 floor for no_floor_ingredients
+  no_floor_ingredients: [chicken] # D64: dropping the floor everywhere lost $73,727 per seed (D63)
+  # v2 (D65): prior for each vendor's late rate, before any deliveries are seen.
+  late_prior_rate: 0.10 # Placeholder
+  late_prior_deliveries: 10 # Placeholder: weight of the prior, in delivery days
+  # v0: scale a sold-out item's daypart sales up to estimated demand only once
+  # at least this share of the daypart's guests had been served.
+  min_observed_share: 0.10 # Placeholder: tuned on development seeds only.
+
+# D69 (Landon 2026-11-25): ingredient costs can come from a price list
+# instead of the unit_cost values below (simulator/costs.py). Uncomment to
+# use the market-rate price list (a vendor feed can later write the same
+# CSV). Left off so these Benchmark v1 costs (D66) stay the default until
+# Benchmark v2.
+# cost_source:
+#   type: price_list
+#   path: config/costs/market_rate_2026-11.csv
+#   per_entree_allowance: 1.00 # D70 (Landon 2026-11-25): $ per entree sold for oil, salt, stock, wine, sauce, bread
+
+inventory:
+  shrink_rate: 0 # Placeholder: shrink is disabled until calibrated.
+  starting_inventory_days: 2 # Placeholder rule: at least two days of average expected use (D48: more where the first delivery is further away).
+  storage_areas:
+    dry:
+      storage_days: 14 # Placeholder: dry-storage capacity pending Landon's calibration.
+    cooler:
+      storage_days: 7 # Placeholder: walk-in capacity pending Landon's calibration.
+    freezer:
+      storage_days: 7 # Landon 2026-11-23 (D47): 7 storage days for frozen chicken.
+  ingredients:
+    tuna:
+      unit: lb
+      unit_cost: 26.00
+      shelf_life_days: 3
+      vendor_id: seafood
+      protein: true
+    calamari:
+      unit: lb
+      unit_cost: 9.00
+      shelf_life_days: 3
+      vendor_id: seafood
+      protein: true
+    salmon:
+      unit: lb
+      unit_cost: 16.00
+      shelf_life_days: 3
+      vendor_id: seafood
+      protein: true
+    tenderloin:
+      unit: lb
+      unit_cost: 32.00
+      shelf_life_days: 7 # Landon 2026-11-23 (D49): vacuum-sealed, average of opened and unopened; was 5
+      vendor_id: meat_dry_goods
+      protein: true
+    short_rib:
+      unit: lb
+      unit_cost: 11.00
+      shelf_life_days: 7 # Landon 2026-11-23 (D49): vacuum-sealed, average of opened and unopened; was 5
+      vendor_id: meat_dry_goods
+      protein: true
+    chicken:
+      unit: lb
+      unit_cost: 4.00
+      # D47: arrives frozen; pulled to thaw in the walk-in. Usable thaw_days
+      # after the pull; shelf_life_days counts from the pull. D51: usable for
+      # 3 days once thawed, so 2 + 3 = 5 days from the pull (was 4).
+      frozen: true
+      thaw_days: 2
+      shelf_life_days: 5
+      case_size: 40 # lb per case; set by Landon (D52)
+      vendor_id: meat_dry_goods
+      protein: true
+    arborio:
+      unit: lb
+      unit_cost: 3.00
+      shelf_stable: true
+      vendor_id: meat_dry_goods
+    chocolate:
+      unit: lb
+      unit_cost: 10.00
+      shelf_stable: true
+      vendor_id: meat_dry_goods
+    sugar:
+      unit: lb
+      unit_cost: 1.00
+      shelf_stable: true
+      vendor_id: meat_dry_goods
+    tomatoes:
+      unit: lb
+      unit_cost: 5.00
+      shelf_life_days: 4
+      vendor_id: produce
+    arugula:
+      unit: lb
+      unit_cost: 8.00
+      shelf_life_days: 3
+      vendor_id: produce
+    mushrooms:
+      unit: lb
+      unit_cost: 12.00
+      shelf_life_days: 5
+      vendor_id: produce
+    herbs:
+      unit: oz
+      unit_cost: 1.00
+      shelf_life_days: 3
+      vendor_id: produce
+    lemons:
+      unit: each
+      unit_cost: 0.50
+      shelf_life_days: 14
+      vendor_id: produce
+    potatoes:
+      unit: lb
+      unit_cost: 1.00
+      shelf_life_days: 21
+      vendor_id: produce
+    burrata:
+      unit: 8 oz ball
+      unit_cost: 6.00
+      shelf_life_days: 5
+      vendor_id: produce
+    cream:
+      unit: qt
+      unit_cost: 5.00
+      shelf_life_days: 10
+      vendor_id: produce
+    eggs:
+      unit: each
+      unit_cost: 0.30
+      shelf_life_days: 21
+      vendor_id: produce
+    parmesan:
+      unit: lb
+      unit_cost: 16.00
+      shelf_life_days: 30
+      vendor_id: produce
+    butter:
+      unit: lb
+      unit_cost: 5.00
+      shelf_life_days: 30
+      vendor_id: produce
+  # D53 (Landon 2026-11-23): a dish sells without its garnish when a garnish
+  # ingredient is short (served with whatever is on hand). Landon confirmed
+  # herbs, arugula and lemons 2026-11-24.
+  garnish_ingredients: [herbs, arugula, lemons]
+  # D60 (Landon 2026-11-24): when a side ingredient is short, the guest is
+  # offered sides borrowed from other dishes, split evenly among the options
+  # whose ingredients are on hand; with none on hand the dish is 86'd. Per
+  # plate, in each ingredient's unit. Portions confirmed by Landon (D61).
+  side_substitutes:
+    potatoes:
+      - name: risotto side
+        uses: {arborio: 0.1, mushrooms: 0.1, parmesan: 0.03, butter: 0.03, cream: 0.025}
+      - name: sauteed mushrooms
+        uses: {mushrooms: 0.15, butter: 0.02}
+  # D59 (Landon 2026-11-24): base staples with a long shelf life are easy to
+  # hold and to get more of. When one runs out during service, the kitchen
+  # gets more right away (one day of average use, at unit cost, counted as a
+  # purchase) on staple_recovery_rate of day-dayparts, so outages fall by
+  # about 90%. Produce is excluded. Salt, pepper and oil are not modeled.
+  staple_ingredients: [butter, arborio, sugar, chocolate] # chocolate added by Landon 2026-11-24 (D61); eggs and parmesan are not staples
+  staple_recovery_rate: 0.90
+  # Recipe quantities are per menu-item sale, using the ingredient's configured unit.
+  recipes:
+    tuna_tartare:
+      tuna: 0.25
+      arugula: 0.05
+      lemons: 0.25
+      herbs: 0.1
+    crispy_calamari:
+      calamari: 0.4
+      eggs: 1
+      lemons: 0.25
+      herbs: 0.1
+    burrata_with_heirloom_tomatoes:
+      burrata: 0.5
+      tomatoes: 0.3
+      arugula: 0.03
+      herbs: 0.05
+    filet_mignon:
+      tenderloin: 0.5
+      potatoes: 0.4
+      butter: 0.06
+      herbs: 0.1
+    braised_short_rib:
+      short_rib: 1.0
+      potatoes: 0.4
+      butter: 0.05
+      herbs: 0.1
+      mushrooms: 0.05
+    pan_seared_salmon:
+      salmon: 0.5
+      lemons: 0.5
+      arugula: 0.05
+      butter: 0.05
+      potatoes: 0.3
+    roasted_half_chicken:
+      chicken: 1.75
+      potatoes: 0.4
+      lemons: 0.5
+      herbs: 0.1
+      butter: 0.05
+    wild_mushroom_risotto:
+      arborio: 0.2
+      mushrooms: 0.3
+      parmesan: 0.06
+      butter: 0.06
+      cream: 0.05
+      herbs: 0.05
+    chocolate_torte:
+      chocolate: 0.15
+      eggs: 1.5
+      butter: 0.06
+      sugar: 0.05
+      cream: 0.03
+    creme_brulee:
+      cream: 0.25
+      eggs: 2
+      sugar: 0.06

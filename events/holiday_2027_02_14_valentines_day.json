@@ -1,0 +1,11 @@
+{
+  "event_id": "valentines_day_2027",
+  "start_date": "2027-02-14",
+  "end_date": "2027-02-14",
+  "description": "Valentine's Day falls on a closed Sunday: open for dinner only at the average of the previous 6 Saturday dinners x 1.35 (D30). Vendors do not deliver Sunday, so stock arrives Saturday.",
+  "visibility": "announced",
+  "impacts": [
+    {"target": "calendar.open.dinner", "operation": "set", "value": true},
+    {"target": "demand.covers.dinner", "operation": "set", "value": {"weekday_average": "Saturday", "weeks": 6, "multiplier": 1.35}}
+  ]
+}

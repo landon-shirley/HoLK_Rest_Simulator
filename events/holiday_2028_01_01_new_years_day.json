@@ -1,0 +1,14 @@
+{
+  "event_id": "new_years_day_2028",
+  "start_date": "2028-01-01",
+  "end_date": "2028-01-01",
+  "description": "New Year's Day: closed, no service and no vendor deliveries (D35).",
+  "visibility": "announced",
+  "impacts": [
+    {
+      "target": "calendar.closed",
+      "operation": "set",
+      "value": true
+    }
+  ]
+}
