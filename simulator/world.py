@@ -337,6 +337,11 @@ def generate_world(
     events=None loads the repository events/ folder (the default world,
     including holidays per D30); pass () for a world with no injected events.
     """
+    if config.get("menu_profile") == "moors_v2":
+        raise NotImplementedError(
+            "The Moors v2 menu is a data preview; side-course and vendor "
+            "failure mechanics are not implemented"
+        )
     _validate_config(config)
     if events is None:
         events = load_events(DEFAULT_EVENTS_DIR, config)
