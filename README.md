@@ -97,6 +97,12 @@ The profile selects the market-rate prices and D70's $1 per-entree allowance. It
 does not change the default config or define a formal benchmark, seed set,
 freeze, A/A test, or H1 result.
 
+The Moors menu data can be inspected with `load_config(menu_profile="moors_v2")`.
+This is a non-runnable data preview: sides, the D76 vendor failure types,
+storage and frozen-item handling still require implementation. It does not
+change the default Phase 1A configuration. Its recipe quantities include the
+BOM's prep-loss adjustment, and its per-entree allowance is zero.
+
 Benchmark seeds 9001-9030 are used only by the two benchmark scripts. Both
 refuse to run unless `simulator/` and `config/` match the `benchmark-v1` tag,
 and the simulator refuses any other benchmark seed:

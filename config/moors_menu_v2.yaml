@@ -1,0 +1,1198 @@
+# Synthetic Moors menu data preview. Not a runnable benchmark.
+vendors:
+- vendor_id: VND-01
+  delivery_weekdays:
+  - Monday
+  - Wednesday
+  - Friday
+  delivery_time: afternoon
+  lead_time_days: 2
+  same_day_late_rate: 0.05
+  next_day_miss_rate: 0.01
+  short_shipment_rate: 0.02
+  short_fill_fraction:
+  - 0.7
+  - 0.9
+  hotshot_recovery_rate: 0
+- vendor_id: VND-02
+  delivery_weekdays:
+  - Monday
+  - Tuesday
+  - Wednesday
+  - Thursday
+  - Friday
+  - Saturday
+  delivery_time: morning
+  lead_time_days: 1
+  same_day_late_rate: 0.05
+  next_day_miss_rate: 0.01
+  short_shipment_rate: 0.2
+  short_fill_fraction:
+  - 0.7
+  - 0.9
+  hotshot_recovery_rate: 0.75
+- vendor_id: VND-03
+  delivery_weekdays:
+  - Monday
+  - Tuesday
+  - Wednesday
+  - Thursday
+  - Friday
+  - Saturday
+  delivery_time: morning
+  lead_time_days: 1
+  same_day_late_rate: 0.05
+  next_day_miss_rate: 0.01
+  short_shipment_rate: 0.2
+  short_fill_fraction:
+  - 0.7
+  - 0.9
+  hotshot_recovery_rate: 0.75
+- vendor_id: VND-04
+  delivery_weekdays:
+  - Tuesday
+  - Friday
+  delivery_time: morning
+  lead_time_days: 3
+  same_day_late_rate: 0.05
+  next_day_miss_rate: 0.01
+  short_shipment_rate: 0.05
+  short_fill_fraction:
+  - 0.85
+  - 0.95
+  hotshot_recovery_rate: 0
+menu_items:
+  DSH-01:
+    name: Moorland Mushroom Soup with Crusty Bread (V)
+    course: starter
+    price: 10
+    substitution_group: null
+  DSH-02:
+    name: Smoked Haddock Chowder
+    course: starter
+    price: 13
+    substitution_group: null
+  DSH-03:
+    name: Black Pudding & Apple Stack, Mustard Cream
+    course: starter
+    price: 12
+    substitution_group: null
+  DSH-04:
+    name: Mussels in Leek & Cream
+    course: starter
+    price: 15
+    substitution_group: null
+  DSH-05:
+    name: Cheddar Rarebit Toast
+    course: starter
+    price: 10
+    substitution_group: null
+  DSH-06:
+    name: Beetroot & Watercress Salad, Honey-Oat Crumble
+    course: starter
+    price: 10
+    substitution_group: null
+  DSH-07:
+    name: Pork Belly Bites, Apple & Malt Glaze
+    course: starter
+    price: 13
+    substitution_group: null
+  DSH-08:
+    name: Potted Salmon with Oatcakes
+    course: starter
+    price: 13
+    substitution_group: null
+  DSH-09:
+    name: Steak & Mushroom Pie, Mash & Peas
+    course: entree
+    price: 24
+    substitution_group: null
+  DSH-10:
+    name: Slow-Braised Lamb Shoulder, Root Mash
+    course: entree
+    price: 34
+    substitution_group: null
+  DSH-11:
+    name: Venison Haunch, Blackberry Jus
+    course: entree
+    price: 38
+    substitution_group: null
+  DSH-12:
+    name: Crisp-Battered Cod & Chips, Crushed Peas
+    course: entree
+    price: 27
+    substitution_group: null
+  DSH-13:
+    name: Pan-Roasted Salmon, Leeks & Barley
+    course: entree
+    price: 30
+    substitution_group: null
+  DSH-14:
+    name: Bangers & Mash, Onion Gravy
+    course: entree
+    price: 20
+    substitution_group: null
+  DSH-15:
+    name: Lamb Shepherd's Pie
+    course: entree
+    price: 24
+    substitution_group: null
+  DSH-16:
+    name: Chicken, Leek & Mushroom Pot Pie
+    course: entree
+    price: 21
+    substitution_group: null
+  DSH-17:
+    name: Sirloin Steak, Peppercorn Cream & Chips
+    course: entree
+    price: 40
+    substitution_group: null
+  DSH-18:
+    name: Duck Leg Confit, Braised Cabbage & Apple
+    course: entree
+    price: 28
+    substitution_group: null
+  DSH-19:
+    name: Roast Pork Belly, Apples & Parsnips
+    course: entree
+    price: 25
+    substitution_group: null
+  DSH-20:
+    name: Beef & Barley Stew, Herb Dumplings
+    course: entree
+    price: 24
+    substitution_group: null
+  DSH-21:
+    name: Smoked Haddock Fishcakes, Poached Egg
+    course: entree
+    price: 25
+    substitution_group: null
+  DSH-22:
+    name: Wild Mushroom & Barley Risotto (V)
+    course: entree
+    price: 19
+    substitution_group: null
+  DSH-23:
+    name: Cheddar, Leek & Potato Pie (V)
+    course: entree
+    price: 19
+    substitution_group: null
+  DSH-24:
+    name: Herb-Roasted Chicken, Thyme Gravy & Mash
+    course: entree
+    price: 19
+    substitution_group: null
+  DSH-25:
+    name: Chunky Chips
+    course: side
+    price: 4
+    substitution_group: null
+  DSH-26:
+    name: Buttered Mash
+    course: side
+    price: 5
+    substitution_group: null
+  DSH-27:
+    name: Honey-Roasted Roots
+    course: side
+    price: 6
+    substitution_group: null
+  DSH-28:
+    name: Braised Savoy Cabbage with Pork Belly
+    course: side
+    price: 6
+    substitution_group: null
+  DSH-29:
+    name: Buttered Garden Peas & Herbs
+    course: side
+    price: 4
+    substitution_group: null
+  DSH-30:
+    name: Yorkshire Puddings & Gravy
+    course: side
+    price: 4
+    substitution_group: null
+  DSH-31:
+    name: Sticky Toffee Pudding, Vanilla Ice Cream
+    course: dessert
+    price: 9
+    substitution_group: null
+  DSH-32:
+    name: Bramble & Apple Crumble, Custard
+    course: dessert
+    price: 9
+    substitution_group: null
+  DSH-33:
+    name: Dark Chocolate Pot, Oat Shortbread
+    course: dessert
+    price: 10
+    substitution_group: null
+  DSH-34:
+    name: Golden Syrup Tart, Cream
+    course: dessert
+    price: 9
+    substitution_group: null
+  DSH-35:
+    name: Brioche Bread & Butter Pudding
+    course: dessert
+    price: 9
+    substitution_group: null
+  DSH-36:
+    name: Honey Oat Cream with Brambles
+    course: dessert
+    price: 9
+    substitution_group: null
+sales_mix:
+  entree:
+    lunch:
+      DSH-09: 0.09
+      DSH-10: 0.04
+      DSH-11: 0.02
+      DSH-12: 0.12
+      DSH-13: 0.06
+      DSH-14: 0.09
+      DSH-15: 0.08
+      DSH-16: 0.09
+      DSH-17: 0.03
+      DSH-18: 0.03
+      DSH-19: 0.04
+      DSH-20: 0.07
+      DSH-21: 0.08
+      DSH-22: 0.05
+      DSH-23: 0.05
+      DSH-24: 0.06
+    dinner:
+      DSH-09: 0.07
+      DSH-10: 0.08
+      DSH-11: 0.06
+      DSH-12: 0.08
+      DSH-13: 0.08
+      DSH-14: 0.05
+      DSH-15: 0.05
+      DSH-16: 0.06
+      DSH-17: 0.1
+      DSH-18: 0.06
+      DSH-19: 0.06
+      DSH-20: 0.05
+      DSH-21: 0.05
+      DSH-22: 0.04
+      DSH-23: 0.03
+      DSH-24: 0.08
+  starter:
+    lunch:
+      DSH-01: 0.2
+      DSH-02: 0.16
+      DSH-03: 0.08
+      DSH-04: 0.08
+      DSH-05: 0.16
+      DSH-06: 0.12
+      DSH-07: 0.08
+      DSH-08: 0.12
+    dinner:
+      DSH-01: 0.125
+      DSH-02: 0.15
+      DSH-03: 0.09999999999999999
+      DSH-04: 0.15
+      DSH-05: 0.09999999999999999
+      DSH-06: 0.125
+      DSH-07: 0.125
+      DSH-08: 0.125
+  side:
+    lunch:
+      DSH-25: 0.3
+      DSH-26: 0.19999999999999998
+      DSH-27: 0.15
+      DSH-28: 0.09999999999999999
+      DSH-29: 0.15
+      DSH-30: 0.09999999999999999
+    dinner:
+      DSH-25: 0.24
+      DSH-26: 0.16
+      DSH-27: 0.2
+      DSH-28: 0.12
+      DSH-29: 0.12
+      DSH-30: 0.16
+  dessert:
+    lunch:
+      DSH-31: 0.3
+      DSH-32: 0.19999999999999998
+      DSH-33: 0.15
+      DSH-34: 0.09999999999999999
+      DSH-35: 0.15
+      DSH-36: 0.09999999999999999
+    dinner:
+      DSH-31: 0.28
+      DSH-32: 0.2
+      DSH-33: 0.16
+      DSH-34: 0.12
+      DSH-35: 0.12
+      DSH-36: 0.12
+  add_on_rates:
+    lunch:
+      starter: 0.25
+      side: 0.1
+      dessert: 0.1
+    dinner:
+      starter: 0.4
+      side: 0.25
+      dessert: 0.25
+substitution:
+  share: 0.6
+  groups:
+    starter:
+    - - DSH-01
+      - DSH-02
+      - DSH-04
+      - DSH-08
+    - - DSH-03
+      - DSH-07
+    - - DSH-05
+      - DSH-06
+    entree:
+    - - DSH-09
+      - DSH-20
+    - - DSH-10
+      - DSH-15
+    - - DSH-11
+      - DSH-17
+    - - DSH-12
+      - DSH-13
+      - DSH-21
+    - - DSH-14
+      - DSH-16
+      - DSH-24
+    - - DSH-18
+      - DSH-19
+    - - DSH-22
+      - DSH-23
+    side:
+    - - DSH-25
+      - DSH-26
+      - DSH-30
+    - - DSH-27
+      - DSH-28
+      - DSH-29
+    dessert:
+    - - DSH-31
+      - DSH-33
+      - DSH-34
+      - DSH-35
+    - - DSH-32
+      - DSH-36
+inventory:
+  ingredients:
+    ING-01:
+      name: Lamb shoulder, boneless (frozen)
+      unit: oz
+      unit_cost: 0.71875
+      vendor_id: VND-01
+      protein: true
+      storage_area: freezer
+      frozen: true
+      frozen_shelf_life_days: 180
+      thaw_days: 2
+      usable_from_frozen: false
+    ING-02:
+      name: Venison haunch steaks, farmed (frozen)
+      unit: oz
+      unit_cost: 1.3125
+      vendor_id: VND-01
+      protein: true
+      storage_area: freezer
+      frozen: true
+      frozen_shelf_life_days: 180
+      thaw_days: 1
+      usable_from_frozen: false
+    ING-03:
+      name: Smoked haddock fillet (frozen)
+      unit: oz
+      unit_cost: 0.875
+      vendor_id: VND-03
+      protein: true
+      storage_area: freezer
+      frozen: true
+      frozen_shelf_life_days: 120
+      thaw_days: 1
+      usable_from_frozen: false
+    ING-04:
+      name: Butcher-style pork & sage sausages, 4 oz (frozen)
+      unit: ea
+      unit_cost: 1.4
+      vendor_id: VND-01
+      protein: true
+      storage_area: freezer
+      frozen: true
+      frozen_shelf_life_days: 120
+      thaw_days: 1
+      usable_from_frozen: false
+    ING-05:
+      name: Black pudding (frozen)
+      unit: oz
+      unit_cost: 0.65
+      vendor_id: VND-01
+      protein: true
+      storage_area: freezer
+      frozen: true
+      frozen_shelf_life_days: 120
+      thaw_days: 1
+      usable_from_frozen: false
+    ING-06:
+      name: Duck legs, whole (frozen)
+      unit: ea
+      unit_cost: 5.5
+      vendor_id: VND-01
+      protein: true
+      storage_area: freezer
+      frozen: true
+      frozen_shelf_life_days: 180
+      thaw_days: 1
+      usable_from_frozen: false
+    ING-07:
+      name: Garden peas (frozen)
+      unit: oz
+      unit_cost: 0.09375
+      vendor_id: VND-01
+      protein: false
+      storage_area: freezer
+      frozen: true
+      frozen_shelf_life_days: 365
+      thaw_days: 0
+      usable_from_frozen: true
+    ING-08:
+      name: All-butter puff pastry sheets (frozen)
+      unit: ea
+      unit_cost: 2.2
+      vendor_id: VND-01
+      protein: false
+      storage_area: freezer
+      frozen: true
+      frozen_shelf_life_days: 180
+      thaw_days: 1
+      usable_from_frozen: false
+    ING-09:
+      name: Vanilla ice cream (frozen)
+      unit: oz
+      unit_cost: 0.125
+      vendor_id: VND-01
+      protein: false
+      storage_area: freezer
+      frozen: true
+      frozen_shelf_life_days: 180
+      thaw_days: 0
+      usable_from_frozen: true
+    ING-10:
+      name: Blackberries, IQF (frozen)
+      unit: oz
+      unit_cost: 0.3125
+      vendor_id: VND-01
+      protein: false
+      storage_area: freezer
+      frozen: true
+      frozen_shelf_life_days: 365
+      thaw_days: 0
+      usable_from_frozen: true
+    ING-11:
+      name: Cod loin, fresh
+      unit: oz
+      unit_cost: 0.9375
+      vendor_id: VND-03
+      protein: true
+      storage_area: cooler
+      shelf_life_days: 3
+    ING-12:
+      name: Mussels, live
+      unit: oz
+      unit_cost: 0.2125
+      vendor_id: VND-03
+      protein: true
+      storage_area: cooler
+      shelf_life_days: 3
+    ING-13:
+      name: Salmon fillet, fresh, skin-on
+      unit: oz
+      unit_cost: 0.78125
+      vendor_id: VND-03
+      protein: true
+      storage_area: cooler
+      shelf_life_days: 3
+    ING-14:
+      name: Beef chuck, boneless
+      unit: oz
+      unit_cost: 0.46875
+      vendor_id: VND-01
+      protein: true
+      storage_area: cooler
+      shelf_life_days: 7
+    ING-15:
+      name: Free-range chicken thighs, boneless skinless
+      unit: oz
+      unit_cost: 0.3125
+      vendor_id: VND-01
+      protein: true
+      storage_area: cooler
+      shelf_life_days: 5
+    ING-16:
+      name: Heritage pork belly, skin-on
+      unit: oz
+      unit_cost: 0.40625
+      vendor_id: VND-01
+      protein: true
+      storage_area: cooler
+      shelf_life_days: 7
+    ING-17:
+      name: Beef sirloin strip, trimmed
+      unit: oz
+      unit_cost: 0.875
+      vendor_id: VND-01
+      protein: true
+      storage_area: cooler
+      shelf_life_days: 7
+    ING-18:
+      name: Cultured butter, unsalted (82%)
+      unit: oz
+      unit_cost: 0.328125
+      vendor_id: VND-01
+      protein: false
+      storage_area: cooler
+      shelf_life_days: 60
+    ING-19:
+      name: Heavy cream, 36%
+      unit: fl oz
+      unit_cost: 0.1875
+      vendor_id: VND-01
+      protein: false
+      storage_area: cooler
+      shelf_life_days: 14
+    ING-20:
+      name: Aged white cheddar, clothbound-style
+      unit: oz
+      unit_cost: 0.5625
+      vendor_id: VND-01
+      protein: false
+      storage_area: cooler
+      shelf_life_days: 60
+    ING-21:
+      name: Floury baking potatoes
+      unit: oz
+      unit_cost: 0.035
+      vendor_id: VND-02
+      protein: false
+      storage_area: cooler
+      shelf_life_days: 21
+    ING-22:
+      name: Yellow onions
+      unit: oz
+      unit_cost: 0.0375
+      vendor_id: VND-02
+      protein: false
+      storage_area: cooler
+      shelf_life_days: 30
+    ING-23:
+      name: Carrots
+      unit: oz
+      unit_cost: 0.05
+      vendor_id: VND-02
+      protein: false
+      storage_area: cooler
+      shelf_life_days: 21
+    ING-24:
+      name: Leeks
+      unit: oz
+      unit_cost: 0.1125
+      vendor_id: VND-02
+      protein: false
+      storage_area: cooler
+      shelf_life_days: 10
+    ING-25:
+      name: Parsnips
+      unit: oz
+      unit_cost: 0.10625
+      vendor_id: VND-02
+      protein: false
+      storage_area: cooler
+      shelf_life_days: 14
+    ING-26:
+      name: Rutabaga (swede)
+      unit: oz
+      unit_cost: 0.06
+      vendor_id: VND-02
+      protein: false
+      storage_area: cooler
+      shelf_life_days: 30
+    ING-27:
+      name: Cremini mushrooms
+      unit: oz
+      unit_cost: 0.1875
+      vendor_id: VND-02
+      protein: false
+      storage_area: cooler
+      shelf_life_days: 5
+    ING-28:
+      name: Savoy cabbage
+      unit: oz
+      unit_cost: 0.06666666666666667
+      vendor_id: VND-02
+      protein: false
+      storage_area: cooler
+      shelf_life_days: 14
+    ING-29:
+      name: Garlic, peeled
+      unit: oz
+      unit_cost: 0.1875
+      vendor_id: VND-02
+      protein: false
+      storage_area: cooler
+      shelf_life_days: 21
+    ING-30:
+      name: Fresh herb mix (thyme, rosemary, parsley)
+      unit: oz
+      unit_cost: 0.6875
+      vendor_id: VND-02
+      protein: false
+      storage_area: cooler
+      shelf_life_days: 5
+    ING-31:
+      name: Watercress
+      unit: oz
+      unit_cost: 0.59375
+      vendor_id: VND-02
+      protein: false
+      storage_area: cooler
+      shelf_life_days: 4
+    ING-32:
+      name: Lemons
+      unit: ea
+      unit_cost: 0.41739130434782606
+      vendor_id: VND-02
+      protein: false
+      storage_area: cooler
+      shelf_life_days: 21
+    ING-33:
+      name: Baking apples
+      unit: oz
+      unit_cost: 0.075
+      vendor_id: VND-02
+      protein: false
+      storage_area: cooler
+      shelf_life_days: 30
+    ING-34:
+      name: Large eggs
+      unit: ea
+      unit_cost: 0.23333333333333334
+      vendor_id: VND-02
+      protein: false
+      storage_area: cooler
+      shelf_life_days: 28
+    ING-35:
+      name: Beetroot (red beets)
+      unit: oz
+      unit_cost: 0.065
+      vendor_id: VND-02
+      protein: false
+      storage_area: cooler
+      shelf_life_days: 21
+    ING-36:
+      name: All-purpose flour
+      unit: oz
+      unit_cost: 0.03
+      vendor_id: VND-01
+      protein: false
+      storage_area: dry
+      shelf_life_days: 180
+    ING-37:
+      name: Granulated sugar
+      unit: oz
+      unit_cost: 0.0525
+      vendor_id: VND-01
+      protein: false
+      storage_area: dry
+      shelf_life_days: 365
+    ING-38:
+      name: Dark brown sugar
+      unit: oz
+      unit_cost: 0.08
+      vendor_id: VND-01
+      protein: false
+      storage_area: dry
+      shelf_life_days: 365
+    ING-39:
+      name: Rolled oats
+      unit: oz
+      unit_cost: 0.075
+      vendor_id: VND-01
+      protein: false
+      storage_area: dry
+      shelf_life_days: 365
+    ING-40:
+      name: Pearl barley
+      unit: oz
+      unit_cost: 0.085
+      vendor_id: VND-01
+      protein: false
+      storage_area: dry
+      shelf_life_days: 365
+    ING-41:
+      name: Beef stock base (paste)
+      unit: oz
+      unit_cost: 0.546875
+      vendor_id: VND-01
+      protein: false
+      storage_area: dry
+      shelf_life_days: 365
+    ING-42:
+      name: Chicken stock base (paste)
+      unit: oz
+      unit_cost: 0.46875
+      vendor_id: VND-01
+      protein: false
+      storage_area: dry
+      shelf_life_days: 365
+    ING-43:
+      name: Canola oil (fryer & cooking)
+      unit: fl oz
+      unit_cost: 0.07291666666666667
+      vendor_id: VND-01
+      protein: false
+      storage_area: dry
+      shelf_life_days: 180
+    ING-44:
+      name: Kosher salt
+      unit: oz
+      unit_cost: 0.041666666666666664
+      vendor_id: VND-01
+      protein: false
+      storage_area: dry
+      shelf_life_days: 730
+    ING-45:
+      name: Malt vinegar
+      unit: fl oz
+      unit_cost: 0.05859375
+      vendor_id: VND-01
+      protein: false
+      storage_area: dry
+      shelf_life_days: 730
+    ING-46:
+      name: Worcestershire sauce
+      unit: fl oz
+      unit_cost: 0.125
+      vendor_id: VND-01
+      protein: false
+      storage_area: dry
+      shelf_life_days: 365
+    ING-47:
+      name: Whole-grain mustard
+      unit: oz
+      unit_cost: 0.25
+      vendor_id: VND-01
+      protein: false
+      storage_area: dry
+      shelf_life_days: 365
+    ING-48:
+      name: Panko breadcrumbs
+      unit: oz
+      unit_cost: 0.145
+      vendor_id: VND-01
+      protein: false
+      storage_area: dry
+      shelf_life_days: 180
+    ING-49:
+      name: Dark chocolate, 60%
+      unit: oz
+      unit_cost: 0.5454545454545454
+      vendor_id: VND-01
+      protein: false
+      storage_area: dry
+      shelf_life_days: 365
+    ING-50:
+      name: Golden syrup
+      unit: oz
+      unit_cost: 0.3125
+      vendor_id: VND-01
+      protein: false
+      storage_area: dry
+      shelf_life_days: 730
+    ING-51:
+      name: Pitted dates
+      unit: oz
+      unit_cost: 0.29545454545454547
+      vendor_id: VND-01
+      protein: false
+      storage_area: dry
+      shelf_life_days: 365
+    ING-52:
+      name: 'Crushed tomatoes, #10 can'
+      unit: oz
+      unit_cost: 0.05345911949685535
+      vendor_id: VND-01
+      protein: false
+      storage_area: dry
+      shelf_life_days: 730
+    ING-53:
+      name: Black pepper, ground
+      unit: oz
+      unit_cost: 0.625
+      vendor_id: VND-01
+      protein: false
+      storage_area: dry
+      shelf_life_days: 730
+    ING-54:
+      name: Crusty country loaves
+      unit: oz
+      unit_cost: 0.1388888888888889
+      vendor_id: VND-01
+      protein: false
+      storage_area: dry
+      shelf_life_days: 3
+    ING-55:
+      name: Brioche loaves
+      unit: oz
+      unit_cost: 0.17777777777777778
+      vendor_id: VND-01
+      protein: false
+      storage_area: dry
+      shelf_life_days: 5
+    ING-56:
+      name: Pickled red cabbage
+      unit: oz
+      unit_cost: 0.09
+      vendor_id: VND-01
+      protein: false
+      storage_area: dry
+      shelf_life_days: 365
+    ING-57:
+      name: Apple & onion chutney
+      unit: oz
+      unit_cost: 0.125
+      vendor_id: VND-01
+      protein: false
+      storage_area: dry
+      shelf_life_days: 365
+    ING-58:
+      name: Oatcakes (artisan oat crackers)
+      unit: oz
+      unit_cost: 0.625
+      vendor_id: VND-04
+      protein: false
+      storage_area: dry
+      shelf_life_days: 180
+    ING-59:
+      name: Dried porcini mushrooms
+      unit: oz
+      unit_cost: 3.25
+      vendor_id: VND-04
+      protein: false
+      storage_area: dry
+      shelf_life_days: 365
+    ING-60:
+      name: Wildflower honey, raw
+      unit: oz
+      unit_cost: 0.46875
+      vendor_id: VND-04
+      protein: false
+      storage_area: dry
+      shelf_life_days: 730
+  recipes:
+    DSH-01:
+      ING-27: 4.2105263157894735
+      ING-59: 0.25
+      ING-22: 1.6666666666666665
+      ING-19: 1.5
+      ING-18: 0.5
+      ING-54: 2.1052631578947367
+      ING-30: 0.05
+    DSH-02:
+      ING-03: 2.6315789473684212
+      ING-21: 3.5294117647058822
+      ING-24: 2.3076923076923075
+      ING-19: 2.5
+      ING-18: 0.3
+      ING-54: 2.1052631578947367
+      ING-30: 0.05
+    DSH-03:
+      ING-05: 3.0
+      ING-33: 2.6666666666666665
+      ING-47: 0.5
+      ING-19: 1.0
+      ING-31: 0.5
+    DSH-04:
+      ING-12: 14.117647058823529
+      ING-24: 2.3076923076923075
+      ING-19: 2.0
+      ING-29: 0.2
+      ING-18: 0.5
+      ING-54: 2.1052631578947367
+      ING-30: 0.05
+    DSH-05:
+      ING-20: 2.5
+      ING-54: 3.1578947368421053
+      ING-46: 0.15
+      ING-47: 0.3
+      ING-19: 0.5
+      ING-34: 0.5
+      ING-56: 1.0
+    DSH-06:
+      ING-35: 6.25
+      ING-31: 1.6666666666666665
+      ING-20: 1.5
+      ING-39: 0.75
+      ING-60: 0.75
+      ING-18: 0.3
+      ING-45: 0.3
+      ING-43: 0.75
+    DSH-07:
+      ING-16: 6.9230769230769225
+      ING-33: 2.0
+      ING-45: 0.5
+      ING-38: 0.5
+      ING-31: 0.5
+    DSH-08:
+      ING-13: 2.7777777777777777
+      ING-18: 1.0
+      ING-32: 0.25
+      ING-58: 1.5
+      ING-30: 0.05
+    DSH-09:
+      ING-14: 11.428571428571429
+      ING-27: 2.1052631578947367
+      ING-22: 2.2222222222222223
+      ING-08: 0.5
+      ING-41: 0.3
+      ING-46: 0.2
+      ING-36: 0.3
+      ING-21: 8.75
+      ING-18: 0.75
+      ING-19: 1.0
+      ING-07: 2.5
+    DSH-10:
+      ING-01: 13.846153846153845
+      ING-25: 3.5294117647058822
+      ING-26: 3.5294117647058822
+      ING-23: 2.2222222222222223
+      ING-22: 1.6666666666666665
+      ING-41: 0.3
+      ING-52: 2.0
+      ING-18: 0.75
+      ING-30: 0.1
+    DSH-11:
+      ING-02: 9.090909090909092
+      ING-10: 1.5
+      ING-41: 0.3
+      ING-18: 0.75
+      ING-25: 4.705882352941177
+      ING-19: 1.0
+      ING-28: 3.75
+      ING-60: 0.25
+    DSH-12:
+      ING-11: 8.88888888888889
+      ING-36: 2.0
+      ING-43: 1.5
+      ING-21: 13.333333333333334
+      ING-07: 3.0
+      ING-18: 0.25
+      ING-44: 0.1
+      ING-32: 0.25
+      ING-45: 0.5
+    DSH-13:
+      ING-13: 8.88888888888889
+      ING-40: 2.0
+      ING-24: 4.615384615384615
+      ING-42: 0.2
+      ING-18: 1.5
+      ING-19: 2.0
+      ING-32: 0.25
+      ING-30: 0.05
+      ING-31: 0.5
+    DSH-14:
+      ING-04: 3.0
+      ING-21: 11.25
+      ING-18: 1.5
+      ING-19: 2.0
+      ING-22: 4.444444444444445
+      ING-41: 0.3
+      ING-36: 0.2
+      ING-07: 2.5
+      ING-47: 0.5
+    DSH-15:
+      ING-01: 8.571428571428571
+      ING-22: 2.2222222222222223
+      ING-23: 2.2222222222222223
+      ING-52: 2.0
+      ING-46: 0.2
+      ING-41: 0.2
+      ING-21: 11.25
+      ING-18: 0.75
+      ING-19: 1.0
+      ING-20: 0.75
+    DSH-16:
+      ING-15: 10.666666666666666
+      ING-24: 3.0769230769230766
+      ING-27: 2.1052631578947367
+      ING-19: 2.5
+      ING-42: 0.2
+      ING-36: 0.3
+      ING-18: 0.75
+      ING-08: 0.75
+      ING-07: 2.5
+    DSH-17:
+      ING-17: 13.333333333333332
+      ING-53: 0.1
+      ING-19: 2.0
+      ING-41: 0.15
+      ING-21: 13.333333333333334
+      ING-43: 1.0
+      ING-18: 0.5
+      ING-31: 0.75
+    DSH-18:
+      ING-06: 1.0
+      ING-44: 0.3
+      ING-29: 0.2
+      ING-18: 2.0
+      ING-28: 6.25
+      ING-16: 3.0769230769230766
+      ING-33: 2.6666666666666665
+      ING-38: 0.3
+      ING-45: 0.3
+      ING-21: 7.5
+      ING-10: 1.0
+    DSH-19:
+      ING-16: 15.384615384615383
+      ING-33: 4.0
+      ING-25: 4.705882352941177
+      ING-42: 0.2
+      ING-44: 0.2
+      ING-18: 0.75
+      ING-47: 0.5
+      ING-30: 0.05
+    DSH-20:
+      ING-14: 12.857142857142858
+      ING-40: 1.5
+      ING-23: 2.7777777777777777
+      ING-26: 2.9411764705882355
+      ING-22: 2.2222222222222223
+      ING-41: 0.3
+      ING-36: 2.0
+      ING-18: 1.0
+      ING-30: 0.05
+      ING-54: 2.1052631578947367
+    DSH-21:
+      ING-03: 6.521739130434782
+      ING-21: 5.0
+      ING-48: 1.0
+      ING-34: 1.3
+      ING-36: 0.3
+      ING-43: 1.0
+      ING-31: 1.6666666666666665
+      ING-47: 0.5
+      ING-18: 0.5
+      ING-32: 0.25
+    DSH-22:
+      ING-40: 3.0
+      ING-27: 6.315789473684211
+      ING-59: 0.5
+      ING-22: 1.6666666666666665
+      ING-29: 0.2
+      ING-18: 1.5
+      ING-20: 2.0
+      ING-19: 1.5
+      ING-30: 0.05
+      ING-31: 0.5
+    DSH-23:
+      ING-21: 7.5
+      ING-24: 4.615384615384615
+      ING-20: 3.5
+      ING-19: 1.5
+      ING-08: 0.75
+      ING-34: 0.25
+      ING-31: 1.1111111111111112
+      ING-57: 1.0
+    DSH-24:
+      ING-15: 12.0
+      ING-30: 0.15
+      ING-29: 0.2
+      ING-42: 0.25
+      ING-36: 0.2
+      ING-21: 10.0
+      ING-18: 1.5
+      ING-19: 1.5
+      ING-23: 3.333333333333333
+      ING-31: 0.5
+    DSH-25:
+      ING-21: 18.666666666666668
+      ING-43: 1.25
+      ING-44: 0.1
+      ING-30: 0.1
+    DSH-26:
+      ING-21: 12.5
+      ING-18: 1.5
+      ING-19: 2.0
+    DSH-27:
+      ING-23: 4.444444444444445
+      ING-25: 4.705882352941177
+      ING-60: 0.75
+      ING-43: 0.5
+      ING-18: 0.5
+      ING-30: 0.05
+    DSH-28:
+      ING-28: 7.5
+      ING-16: 1.5384615384615383
+      ING-18: 0.5
+    DSH-29:
+      ING-07: 6.0
+      ING-18: 0.75
+      ING-30: 0.1
+    DSH-30:
+      ING-36: 1.75
+      ING-34: 1.0
+      ING-19: 1.5
+      ING-43: 0.5
+      ING-41: 0.4
+      ING-22: 1.1111111111111112
+    DSH-31:
+      ING-51: 2.0
+      ING-36: 1.2
+      ING-38: 1.5
+      ING-18: 1.5
+      ING-34: 0.5
+      ING-19: 2.0
+      ING-09: 4.0
+    DSH-32:
+      ING-33: 6.666666666666667
+      ING-10: 2.5
+      ING-36: 1.0
+      ING-39: 0.75
+      ING-18: 1.25
+      ING-37: 1.55
+      ING-19: 2.0
+      ING-34: 0.5
+    DSH-33:
+      ING-49: 3.0
+      ING-19: 3.0
+      ING-34: 0.5
+      ING-37: 0.5
+      ING-36: 0.75
+      ING-18: 0.5
+      ING-39: 0.25
+    DSH-34:
+      ING-50: 3.0
+      ING-55: 2.0
+      ING-36: 1.0
+      ING-18: 0.75
+      ING-34: 0.5
+      ING-32: 0.25
+      ING-19: 1.5
+    DSH-35:
+      ING-55: 4.0
+      ING-18: 0.75
+      ING-19: 3.0
+      ING-34: 1.5
+      ING-37: 0.8
+      ING-09: 2.0
+    DSH-36:
+      ING-19: 4.0
+      ING-39: 0.75
+      ING-60: 1.0
+      ING-10: 2.5
+      ING-58: 0.5
+  garnish_ingredients: []
+  side_substitutes: {}
+  staple_ingredients: []
