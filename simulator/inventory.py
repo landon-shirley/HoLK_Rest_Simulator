@@ -12,7 +12,12 @@ from typing import Any, Sequence
 from simulator.database import persist_world
 from simulator.events import disabled_items, resolve
 from simulator.policy import OrderLine, Policy, PullLine
-from simulator.world import World, _active_events
+from simulator.world import (
+    World,
+    _active_events,
+    add_on_courses,
+    add_on_mix,
+)
 
 
 def _validate_inventory_config(config: dict[str, Any]) -> None:
@@ -174,16 +179,13 @@ def _average_daily_use(
     }
     expected = {key: 0.0 for key in config["inventory"]["ingredients"]}
     for daypart, covers in covers_by_daypart.items():
-        mixes = (
-            (1.0, config["sales_mix"]["entree"][daypart]),
+        mixes = [(1.0, config["sales_mix"]["entree"][daypart])]
+        mixes.extend(
             (
-                config["sales_mix"]["add_on_rates"][daypart]["starter"],
-                config["sales_mix"]["starter"],
-            ),
-            (
-                config["sales_mix"]["add_on_rates"][daypart]["dessert"],
-                config["sales_mix"]["dessert"],
-            ),
+                config["sales_mix"]["add_on_rates"][daypart][course],
+                add_on_mix(config, course, daypart),
+            )
+            for course in add_on_courses(config)
         )
         for attach_rate, mix in mixes:
             for item_id, item_share in mix.items():
@@ -1192,7 +1194,7 @@ def _unavailable_result(
         mix = (
             config["sales_mix"]["entree"][daypart]
             if course == "entree"
-            else config["sales_mix"][course]
+            else add_on_mix(config, course, daypart)
         )
         candidates = [
             item_id
@@ -1224,7 +1226,7 @@ def _unavailable_result(
         # D20 A6: a guest who leaves also loses the starter and dessert they
         # had ordered; each is recorded as its own "left" row. Before this
         # fix only the salmon "leave" outcome recorded them.
-        for add_on_course in ("starter", "dessert"):
+        for add_on_course in add_on_courses(config):
             if guest[f"orders_{add_on_course}"]:
                 _record_substitution(
                     connection,
@@ -1457,7 +1459,7 @@ def _serve_daypart(
                     seen_stockouts,
                 )
 
-        for course in ("starter", "dessert"):
+        for course in add_on_courses(config):
             if not guest[f"orders_{course}"]:
                 continue
             if staple_top_up is not None:

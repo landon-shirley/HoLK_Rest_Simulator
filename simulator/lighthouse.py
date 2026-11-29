@@ -41,6 +41,7 @@ from typing import Any
 from simulator.baseline import BaselinePolicy
 from simulator.events import disables_deliveries
 from simulator.policy import OrderLine, PullLine
+from simulator.world import add_on_mix
 
 
 VERSIONS = (0, 1, 2)
@@ -184,7 +185,11 @@ class LighthousePolicy(BaselinePolicy):
         mix = self.config["sales_mix"]
         if course == "entree":
             return covers * mix["entree"][daypart].get(item_id, 0.0)
-        return covers * mix["add_on_rates"][daypart][course] * mix[course].get(item_id, 0.0)
+        return (
+            covers
+            * mix["add_on_rates"][daypart][course]
+            * add_on_mix(self.config, course, daypart).get(item_id, 0.0)
+        )
 
     def _floor_usage(
         self, trailing_average: float, projection: float, ingredient_id: str = ""

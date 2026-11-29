@@ -118,6 +118,20 @@ CREATE TABLE IF NOT EXISTS world_guests (
     FOREIGN KEY (world_id) REFERENCES simulation_worlds(world_id) ON DELETE CASCADE
 );
 
+CREATE TABLE IF NOT EXISTS world_guest_sides (
+    world_id TEXT NOT NULL,
+    day_number INTEGER NOT NULL,
+    daypart TEXT NOT NULL,
+    guest_index INTEGER NOT NULL CHECK (guest_index >= 0),
+    side_choice TEXT NOT NULL,
+    side_sub_decision_u REAL NOT NULL
+        CHECK (side_sub_decision_u >= 0.0 AND side_sub_decision_u < 1.0),
+    side_sub_pick_u REAL NOT NULL
+        CHECK (side_sub_pick_u >= 0.0 AND side_sub_pick_u < 1.0),
+    PRIMARY KEY (world_id, day_number, daypart, guest_index),
+    FOREIGN KEY (world_id) REFERENCES simulation_worlds(world_id) ON DELETE CASCADE
+);
+
 CREATE TABLE IF NOT EXISTS events (
     world_id TEXT NOT NULL,
     event_id TEXT NOT NULL,
@@ -507,6 +521,22 @@ def persist_world(
             )
             """,
             world.guests,
+        )
+        connection.executemany(
+            """
+            INSERT OR IGNORE INTO world_guest_sides (
+                world_id, day_number, daypart, guest_index, side_choice,
+                side_sub_decision_u, side_sub_pick_u
+            ) VALUES (
+                :world_id, :day_number, :daypart, :guest_index, :side_choice,
+                :side_sub_decision_u, :side_sub_pick_u
+            )
+            """,
+            [
+                guest
+                for guest in world.guests
+                if guest.get("orders_side")
+            ],
         )
         connection.executemany(
             """
