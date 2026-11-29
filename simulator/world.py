@@ -67,6 +67,8 @@ class World:
     # more of a staple right away when it runs out (pre-drawn, like vendor
     # outcomes, so every policy faces the same draws).
     staple_recovery: tuple[dict[str, Any], ...] = ()
+    # D76: same-day late flags for v2 vendors; empty for v1 worlds.
+    vendor_same_day_late: tuple[dict[str, Any], ...] = ()
 
 
 def _validate_config(config: dict[str, Any]) -> None:
@@ -96,6 +98,13 @@ def _validate_config(config: dict[str, Any]) -> None:
         lower, upper = vendor["short_fill_fraction"]
         if lower > upper:
             raise ValueError(f"Invalid short-fill range for {vendor['vendor_id']}")
+        for rate_key in ("same_day_late_rate", "next_day_miss_rate"):
+            if rate_key in vendor and not 0 <= vendor[rate_key] <= 1:
+                raise ValueError(f"{vendor['vendor_id']} {rate_key} must be in [0, 1]")
+        if ("same_day_late_rate" in vendor) != ("next_day_miss_rate" in vendor):
+            raise ValueError(
+                f"{vendor['vendor_id']} must define both D76 vendor failure rates"
+            )
     menu_items = config["menu_items"]
     sales_mix = config["sales_mix"]
     for daypart in config["world"]["dayparts"]:
@@ -374,13 +383,15 @@ def generate_world(
     config: dict[str, Any],
     seed_set: str = "development",
     events: tuple[Event, ...] | None = None,
+    *,
+    allow_preview: bool = False,
 ) -> World:
     """Generate the full world.
 
     events=None loads the repository events/ folder (the default world,
     including holidays per D30); pass () for a world with no injected events.
     """
-    if config.get("menu_profile") == "moors_v2":
+    if config.get("menu_profile") == "moors_v2" and not allow_preview:
         raise NotImplementedError(
             "The Moors v2 menu is a data preview; storage/thaw and D76 vendor "
             "failure mechanics are not implemented"
@@ -510,6 +521,7 @@ def generate_world(
         expected_history[day_number] = dict(expected_covers)
 
     vendor_rows: list[dict[str, Any]] = []
+    vendor_same_day_late_rows: list[dict[str, Any]] = []
     for vendor in config["vendors"]:
         vendor_id = vendor["vendor_id"]
         lower_fill, upper_fill = vendor["short_fill_fraction"]
@@ -533,23 +545,47 @@ def generate_world(
             )
             late_rate = resolve(
                 events,
-                f"vendor.{vendor_id}.late_delivery_rate",
-                vendor["late_delivery_rate"],
+                f"vendor.{vendor_id}."
+                f"{'next_day_miss_rate' if 'next_day_miss_rate' in vendor else 'late_delivery_rate'}",
+                vendor.get("next_day_miss_rate", vendor.get("late_delivery_rate")),
                 day_number,
             )
+            delivery_day = int(
+                not date_is_closed
+                and day_name in delivery_weekdays
+                and day_number not in no_delivery_days
+            )
+            is_late = int(late_rng.random() < late_rate)
+            if "same_day_late_rate" in vendor:
+                same_day_late_rate = resolve(
+                    events,
+                    f"vendor.{vendor_id}.same_day_late_rate",
+                    vendor["same_day_late_rate"],
+                    day_number,
+                )
+                same_day_late_draw = make_rng(
+                    seed, f"vendor_{vendor_id}_same_day_late_day{day_number}"
+                ).random()
+                same_day_late = int(
+                    delivery_day and not is_late and same_day_late_draw < same_day_late_rate
+                )
+                vendor_same_day_late_rows.append(
+                    {
+                        "world_id": world_id,
+                        "day_number": day_number,
+                        "vendor_id": vendor_id,
+                        "is_same_day_late": same_day_late,
+                    }
+                )
             vendor_rows.append(
                 {
                     "world_id": world_id,
                     "day_number": day_number,
                     "vendor_id": vendor_id,
-                    "is_delivery_day": int(
-                        not date_is_closed
-                        and day_name in delivery_weekdays
-                        and day_number not in no_delivery_days
-                    ),
+                    "is_delivery_day": delivery_day,
                     "is_short": int(short_rng.random() < short_rate),
                     "fill_fraction": float(fill_rng.uniform(lower_fill, upper_fill)),
-                    "is_late": int(late_rng.random() < late_rate),
+                    "is_late": is_late,
                     "hotshot_recovers": int(
                         hotshot_rng.random() < vendor["hotshot_recovery_rate"]
                     ),
@@ -573,9 +609,16 @@ def generate_world(
         events=events,
         event_free_expected_covers=tuple(event_free_covers) if events else (),
         realized_impacts=_realized_impacts(
-            seed, config, events, daily_rows, event_free_covers, vendor_rows
+            seed,
+            config,
+            events,
+            daily_rows,
+            event_free_covers,
+            vendor_rows,
+            vendor_same_day_late_rows,
         ),
         staple_recovery=staple_rows,
+        vendor_same_day_late=tuple(vendor_same_day_late_rows),
     )
 
 
@@ -618,6 +661,7 @@ def _realized_impacts(
     daily_rows: list[dict[str, Any]],
     event_free_covers: list[tuple[int, tuple[tuple[str, float], ...]]],
     vendor_rows: list[dict[str, Any]],
+    vendor_same_day_late_rows: list[dict[str, Any]],
 ) -> tuple[dict[str, Any], ...]:
     """World-level realized impact per event over its window (D29).
 
@@ -634,6 +678,10 @@ def _realized_impacts(
     free = {day: dict(covers) for day, covers in event_free_covers}
     vendors = {vendor["vendor_id"]: vendor for vendor in config["vendors"]}
     vendor_by_day = {(r["day_number"], r["vendor_id"]): r for r in vendor_rows}
+    same_day_late_by_day = {
+        (r["day_number"], r["vendor_id"]): r["is_same_day_late"]
+        for r in vendor_same_day_late_rows
+    }
     impacts: list[dict[str, Any]] = []
     for event in events:
         days = range(event.start_day, event.end_day + 1)
@@ -673,10 +721,47 @@ def _realized_impacts(
                     vendor_row["is_delivery_day"],
                     int(normally_open and row["day_of_week"] in vendor["delivery_weekdays"]),
                 )
-                for column, rate_key, stream in (
-                    ("is_late", "late_delivery_rate", "late"),
-                    ("is_short", "short_shipment_rate", "short"),
-                ):
+                if "next_day_miss_rate" in vendor:
+                    with_events_delivery = bool(vendor_row["is_delivery_day"])
+                    without_events_delivery = bool(
+                        normally_open
+                        and row["day_of_week"] in vendor["delivery_weekdays"]
+                    )
+                    free_miss = int(
+                        without_events_delivery
+                        and make_rng(seed, f"vendor_{vendor_id}_late_day{day}").random()
+                        < vendor["next_day_miss_rate"]
+                    )
+                    free_same_day_draw = make_rng(
+                        seed, f"vendor_{vendor_id}_same_day_late_day{day}"
+                    ).random()
+                    free_same_day = int(
+                        without_events_delivery
+                        and not free_miss
+                        and free_same_day_draw < vendor["same_day_late_rate"]
+                    )
+                    add(
+                        f"{vendor_id}_next_day_miss_days",
+                        int(with_events_delivery and bool(vendor_row["is_late"])),
+                        free_miss,
+                    )
+                    add(
+                        f"{vendor_id}_same_day_late_days",
+                        int(
+                            with_events_delivery
+                            and bool(
+                                same_day_late_by_day.get((day, vendor_id), 0)
+                            )
+                        ),
+                        free_same_day,
+                    )
+                    short_specs = (("is_short", "short_shipment_rate", "short"),)
+                else:
+                    short_specs = (
+                        ("is_late", "late_delivery_rate", "late"),
+                        ("is_short", "short_shipment_rate", "short"),
+                    )
+                for column, rate_key, stream in short_specs:
                     free_flag = int(
                         make_rng(seed, f"vendor_{vendor_id}_{stream}_day{day}").random()
                         < vendor[rate_key]

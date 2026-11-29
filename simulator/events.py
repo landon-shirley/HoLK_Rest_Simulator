@@ -67,6 +67,18 @@ TARGET_REGISTRY: tuple[TargetSpec, ...] = (
         "vendor.<vendor_id>.late_delivery_rate", "vendor", "rate", ("set", "multiply")
     ),
     TargetSpec(
+        "vendor.<vendor_id>.same_day_late_rate",
+        "vendor",
+        "rate",
+        ("set", "multiply"),
+    ),
+    TargetSpec(
+        "vendor.<vendor_id>.next_day_miss_rate",
+        "vendor",
+        "rate",
+        ("set", "multiply"),
+    ),
+    TargetSpec(
         "vendor.<vendor_id>.short_shipment_rate", "vendor", "rate", ("set", "multiply")
     ),
     TargetSpec("menu.<item_id>", "menu_item", "flag", ("disable",)),

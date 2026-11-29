@@ -391,6 +391,7 @@ inventory:
       frozen: true
       frozen_shelf_life_days: 180
       thaw_days: 2
+      shelf_life_days: 5
       usable_from_frozen: false
     ING-02:
       name: Venison haunch steaks, farmed (frozen)
@@ -402,6 +403,7 @@ inventory:
       frozen: true
       frozen_shelf_life_days: 180
       thaw_days: 1
+      shelf_life_days: 4
       usable_from_frozen: false
     ING-03:
       name: Smoked haddock fillet (frozen)
@@ -413,6 +415,7 @@ inventory:
       frozen: true
       frozen_shelf_life_days: 120
       thaw_days: 1
+      shelf_life_days: 3
       usable_from_frozen: false
     ING-04:
       name: Butcher-style pork & sage sausages, 4 oz (frozen)
@@ -424,6 +427,7 @@ inventory:
       frozen: true
       frozen_shelf_life_days: 120
       thaw_days: 1
+      shelf_life_days: 4
       usable_from_frozen: false
     ING-05:
       name: Black pudding (frozen)
@@ -435,6 +439,7 @@ inventory:
       frozen: true
       frozen_shelf_life_days: 120
       thaw_days: 1
+      shelf_life_days: 4
       usable_from_frozen: false
     ING-06:
       name: Duck legs, whole (frozen)
@@ -446,6 +451,7 @@ inventory:
       frozen: true
       frozen_shelf_life_days: 180
       thaw_days: 1
+      shelf_life_days: 4
       usable_from_frozen: false
     ING-07:
       name: Garden peas (frozen)
@@ -468,6 +474,7 @@ inventory:
       frozen: true
       frozen_shelf_life_days: 180
       thaw_days: 1
+      shelf_life_days: 4
       usable_from_frozen: false
     ING-09:
       name: Vanilla ice cream (frozen)

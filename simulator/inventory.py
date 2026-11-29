@@ -20,6 +20,12 @@ from simulator.world import (
 )
 
 
+def needs_thaw_pull(ingredient: dict[str, Any]) -> bool:
+    return bool(ingredient.get("frozen", False)) and not bool(
+        ingredient.get("usable_from_frozen", False)
+    )
+
+
 def _validate_inventory_config(config: dict[str, Any]) -> None:
     inventory = config["inventory"]
     vendors = {vendor["vendor_id"]: vendor for vendor in config["vendors"]}
@@ -30,8 +36,8 @@ def _validate_inventory_config(config: dict[str, Any]) -> None:
     storage_areas = inventory.get("storage_areas", {})
     if not {"dry", "cooler"}.issubset(storage_areas):
         raise ValueError("inventory.storage_areas must define dry and cooler")
-    for area_id in ("dry", "cooler"):
-        if storage_areas[area_id]["storage_days"] <= 0:
+    for area_id, area in storage_areas.items():
+        if area["storage_days"] <= 0:
             raise ValueError(f"{area_id} storage_days must be positive")
 
     ingredients = inventory["ingredients"]
@@ -46,13 +52,31 @@ def _validate_inventory_config(config: dict[str, Any]) -> None:
             raise ValueError(f"{ingredient_id} has a negative unit cost")
         has_shelf_life = "shelf_life_days" in ingredient
         shelf_stable = ingredient.get("shelf_stable", False)
-        if has_shelf_life == shelf_stable:
+        frozen = ingredient.get("frozen", False)
+        usable_from_frozen = ingredient.get("usable_from_frozen", False)
+        if frozen and not isinstance(usable_from_frozen, bool):
+            raise ValueError(f"{ingredient_id} usable_from_frozen must be boolean")
+        if frozen and usable_from_frozen:
+            frozen_life = ingredient.get("frozen_shelf_life_days")
+            if (
+                not isinstance(frozen_life, int)
+                or isinstance(frozen_life, bool)
+                or frozen_life < 1
+                or ingredient.get("thaw_days") != 0
+                or has_shelf_life
+                or shelf_stable
+            ):
+                raise ValueError(
+                    f"{ingredient_id} usable-from-frozen stock needs a positive "
+                    "frozen_shelf_life_days, zero thaw_days and no thawed shelf life"
+                )
+        elif has_shelf_life == shelf_stable:
             raise ValueError(
                 f"{ingredient_id} must have either shelf_life_days or shelf_stable"
             )
         if has_shelf_life and ingredient["shelf_life_days"] < 1:
             raise ValueError(f"{ingredient_id} shelf life must be at least one day")
-        if ingredient.get("frozen", False):
+        if needs_thaw_pull(ingredient):
             # D47: frozen stock is pulled to thaw; it must become usable
             # before its life (counted from the pull) runs out.
             thaw_days = ingredient.get("thaw_days")
@@ -118,21 +142,22 @@ def _validate_inventory_config(config: dict[str, Any]) -> None:
                 for item_id in group
             ):
                 raise ValueError(f"Invalid {course} substitution group")
-    salmon_outcomes = config["substitution"]["salmon_86_outcomes"]
-    if (
-        not salmon_outcomes
-        or salmon_outcomes[-1]["upper_bound"] != 1.0
-        or any(
-            not 0 < outcome["upper_bound"] <= 1
-            for outcome in salmon_outcomes
-        )
-        or any(
-            salmon_outcomes[index]["upper_bound"]
-            >= salmon_outcomes[index + 1]["upper_bound"]
-            for index in range(len(salmon_outcomes) - 1)
-        )
-    ):
-        raise ValueError("Salmon 86'd outcomes must partition [0, 1)")
+    if "pan_seared_salmon" in menu_items:
+        salmon_outcomes = config["substitution"]["salmon_86_outcomes"]
+        if (
+            not salmon_outcomes
+            or salmon_outcomes[-1]["upper_bound"] != 1.0
+            or any(
+                not 0 < outcome["upper_bound"] <= 1
+                for outcome in salmon_outcomes
+            )
+            or any(
+                salmon_outcomes[index]["upper_bound"]
+                >= salmon_outcomes[index + 1]["upper_bound"]
+                for index in range(len(salmon_outcomes) - 1)
+            )
+        ):
+            raise ValueError("Salmon 86'd outcomes must partition [0, 1)")
 
 
 def _average_daily_use(
@@ -199,6 +224,8 @@ def _average_daily_use(
 
 
 def _storage_area(ingredient: dict[str, Any]) -> str:
+    if "storage_area" in ingredient:
+        return ingredient["storage_area"]
     if ingredient.get("frozen", False):
         return "freezer"
     return "dry" if ingredient.get("shelf_stable", False) else "cooler"
@@ -294,7 +321,10 @@ def _opening_split(
     for ingredient_id, quantity in average_daily_use.items():
         ingredient = ingredients[ingredient_id]
         if ingredient.get("frozen", False):
-            split[ingredient_id] = (quantity * days, quantity * freezer_days)
+            if needs_thaw_pull(ingredient):
+                split[ingredient_id] = (quantity * days, quantity * freezer_days)
+            else:
+                split[ingredient_id] = (0.0, quantity * freezer_days)
             continue
         ready_days = max(
             days,
@@ -378,7 +408,12 @@ def _add_lot(
     ingredient = config["inventory"]["ingredients"][ingredient_id]
     if state is None:
         state = "frozen" if ingredient.get("frozen", False) else "fresh"
-    if state == "frozen" or ingredient.get("shelf_stable", False):
+    usable_from_frozen = (
+        state == "frozen" and bool(ingredient.get("usable_from_frozen", False))
+    )
+    if usable_from_frozen:
+        last_usable_day = received_day + ingredient["frozen_shelf_life_days"] - 1
+    elif state == "frozen" or ingredient.get("shelf_stable", False):
         last_usable_day = None
     elif last_usable_day is None:
         last_usable_day = received_day + ingredient["shelf_life_days"] - 1
@@ -394,6 +429,8 @@ def _add_lot(
         "state": state,
         "usable_from_day": usable_from_day,
     }
+    if usable_from_frozen:
+        lot["usable_from_frozen"] = True
     lots.setdefault(ingredient_id, []).append(lot)
     connection.execute(
         """
@@ -418,8 +455,10 @@ def _add_lot(
 
 
 def _is_usable(lot: dict[str, Any]) -> bool:
-    """Only fresh lots can be served; frozen and thawing ones cannot (D47)."""
-    return lot.get("state", "fresh") == "fresh"
+    """Fresh lots and explicitly usable-from-frozen lots can be served."""
+    return lot.get("state", "fresh") == "fresh" or (
+        lot.get("state") == "frozen" and lot.get("usable_from_frozen", False)
+    )
 
 
 def _quantity_on_hand(lots: dict[str, list[dict[str, Any]]], ingredient_id: str) -> float:
@@ -705,28 +744,44 @@ def _observe(
             }
         )
 
+    has_d76_vendors = any(
+        "next_day_miss_rate" in vendor for vendor in config["vendors"]
+    )
+    statuses = (
+        "('pending', 'late', 'late_same_day')"
+        if has_d76_vendors
+        else "('pending', 'late')"
+    )
     order_rows = connection.execute(
-        """
+        f"""
         SELECT order_line_id, ingredient_id, vendor_id, quantity, placed_day,
             planned_delivery_day, actual_delivery_day, status
         FROM purchase_orders
-        WHERE run_id = ? AND status IN ('pending', 'late')
+        WHERE run_id = ? AND status IN {statuses}
         ORDER BY placed_day, order_line_id
         """,
         (run_id,),
     ).fetchall()
-    open_orders = [
-        {
+    open_orders = []
+    for row in order_rows:
+        order = {
             "order_line_id": row[0],
             "ingredient_id": row[1],
             "vendor_id": row[2],
             "quantity": row[3],
             "placed_day": row[4],
             "expected_delivery_day": row[6] or row[5],
-            "status": row[7],
         }
-        for row in order_rows
-    ]
+        if row[7] == "late_same_day":
+            order["status"] = "late"
+        else:
+            order["status"] = row[7]
+        if has_d76_vendors:
+            order["late_type"] = {
+                "late": "next_day_miss",
+                "late_same_day": "same_day_late",
+            }.get(row[7])
+        open_orders.append(order)
     stockout_rows = connection.execute(
         """
         SELECT item_id, day_number, daypart, guest_index
@@ -830,6 +885,8 @@ def _validate_pulls(
             raise ValueError(f"Policy pulled unknown ingredient {line.ingredient_id}")
         if not ingredients[line.ingredient_id].get("frozen", False):
             raise ValueError(f"{line.ingredient_id} is not a frozen ingredient")
+        if not needs_thaw_pull(ingredients[line.ingredient_id]):
+            raise ValueError(f"{line.ingredient_id} does not require a thaw pull")
         if not math.isfinite(line.quantity) or line.quantity <= 0:
             raise ValueError("Pull quantities must be finite and positive")
         if not isinstance(line.reason, str) or not line.reason:
@@ -1031,18 +1088,28 @@ def _receive_deliveries(
     refused_counter: list[int],
     hotshots: list[tuple[str, str, float, float]],
     storage_capacities: dict[str, float],
+    same_day_late_rows: dict[tuple[int, str], dict[str, Any]] | None = None,
     delivery_time: str = "morning",
 ) -> None:
-    """Receive (or mark late) the lines due today from vendors that deliver
-    at this time of day (D46)."""
+    """Receive (or mark late) deliveries due at this point in the day."""
+    has_d76_vendors = any(
+        "next_day_miss_rate" in vendor for vendor in vendor_config.values()
+    )
+    if same_day_late_rows is None:
+        same_day_late_rows = {}
+    statuses = (
+        "('pending', 'late', 'late_same_day')"
+        if has_d76_vendors
+        else "('pending', 'late')"
+    )
     due_lines = connection.execute(
-        """
+        f"""
         SELECT order_line_id, ingredient_id, vendor_id, quantity, unit_cost,
             planned_delivery_day, status, actual_delivery_day
         FROM purchase_orders
         WHERE run_id = ? AND (
             (status = 'pending' AND planned_delivery_day = ?)
-            OR (status = 'late' AND actual_delivery_day = ?)
+            OR (status IN {statuses} AND actual_delivery_day = ?)
         )
         ORDER BY placed_day, order_line_id
         """,
@@ -1059,7 +1126,15 @@ def _receive_deliveries(
             status,
             _,
         ) = row
-        if _delivery_time(vendor_config[vendor_id]) != delivery_time:
+        vendor = vendor_config[vendor_id]
+        vendor_delivery_time = _delivery_time(vendor)
+        if status == "late_same_day":
+            receive_slot = (
+                "afternoon" if vendor_delivery_time == "morning" else "late_morning"
+            )
+            if delivery_time != receive_slot:
+                continue
+        elif vendor_delivery_time != delivery_time:
             continue
         actual_day = day_number
         if status == "pending" and vendor_rows[(day_number, vendor_id)]["is_late"]:
@@ -1075,6 +1150,27 @@ def _receive_deliveries(
                 """
                 UPDATE purchase_orders
                 SET status = 'late', actual_delivery_day = ?
+                WHERE order_line_id = ?
+                """,
+                (actual_day, order_line_id),
+            )
+            continue
+        if (
+            status == "pending"
+            and has_d76_vendors
+            and same_day_late_rows.get((day_number, vendor_id), {}).get(
+                "is_same_day_late", 0
+            )
+        ):
+            actual_day = (
+                day_number
+                if vendor_delivery_time == "morning"
+                else day_number + 1
+            )
+            connection.execute(
+                """
+                UPDATE purchase_orders
+                SET status = 'late_same_day', actual_delivery_day = ?
                 WHERE order_line_id = ?
                 """,
                 (actual_day, order_line_id),
@@ -1542,6 +1638,8 @@ def _apply_pulls(
     ingredients = config["inventory"]["ingredients"]
     for index, line in enumerate(pulls, start=1):
         ingredient = ingredients[line.ingredient_id]
+        if not needs_thaw_pull(ingredient):
+            raise ValueError(f"{line.ingredient_id} does not require a thaw pull")
         frozen = sorted(
             (lot for lot in lots[line.ingredient_id] if lot["state"] == "frozen"),
             key=lambda lot: (lot["received_day"], lot["lot_id"]),
@@ -1680,6 +1778,10 @@ def run_simulation(
     vendor_rows = {
         (row["day_number"], row["vendor_id"]): row for row in world.vendor_daily
     }
+    same_day_late_rows = {
+        (row["day_number"], row["vendor_id"]): row
+        for row in world.vendor_same_day_late
+    }
     world_daily = {row["day_number"]: row for row in world.daily}
     guests_by_daypart: dict[tuple[int, str], list[dict[str, Any]]] = {}
     for guest in world.guests:
@@ -1706,7 +1808,7 @@ def run_simulation(
         config, world, average_daily_use
     ).items():
         ingredient = ingredients[ingredient_id]
-        if ingredient.get("frozen", False):
+        if needs_thaw_pull(ingredient):
             # D47: ready stock was pulled thaw_days before day 1, so it is
             # usable from day 1 and keeps shelf_life_days from that pull.
             pulled_day = 1 - ingredient["thaw_days"]
@@ -1718,6 +1820,20 @@ def run_simulation(
             _add_lot(
                 connection, run_id, ingredient_id, frozen, ingredient["unit_cost"],
                 1, config, lot_counter, lots, state="frozen",
+            )
+            continue
+        if ingredient.get("frozen", False):
+            _add_lot(
+                connection,
+                run_id,
+                ingredient_id,
+                frozen,
+                ingredient["unit_cost"],
+                1,
+                config,
+                lot_counter,
+                lots,
+                state="frozen",
             )
             continue
         _add_lot(
@@ -1796,6 +1912,7 @@ def run_simulation(
             refused_counter,
             todays_hotshots,
             day_capacities,
+            same_day_late_rows,
         )
 
         # Observations show base capacities and lead times: hidden events are
@@ -1927,6 +2044,25 @@ def run_simulation(
                 connection, run_id, day_number, pull_lines, config, lots, lot_counter
             )
 
+        if same_day_late_rows:
+            _receive_deliveries(
+                connection,
+                run_id,
+                day_number,
+                config,
+                vendor_config,
+                vendor_rows,
+                world_daily,
+                lots,
+                lot_counter,
+                delivery_counter,
+                refused_counter,
+                todays_hotshots,
+                day_capacities,
+                same_day_late_rows,
+                delivery_time="late_morning",
+            )
+
         sold = {
             (daypart, item_id): {
                 "quantity": 0.0,
@@ -1977,6 +2113,7 @@ def run_simulation(
             refused_counter,
             todays_hotshots,
             day_capacities,
+            same_day_late_rows,
             delivery_time="afternoon",
         )
         for order_line_id, ingredient_id, quantity, unit_cost in todays_hotshots:
