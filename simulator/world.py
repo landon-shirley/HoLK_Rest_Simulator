@@ -584,7 +584,8 @@ def generate_world(
                     "vendor_id": vendor_id,
                     "is_delivery_day": delivery_day,
                     "is_short": int(short_rng.random() < short_rate),
-                    "fill_fraction": float(fill_rng.uniform(lower_fill, upper_fill)),
+                    # Plain Python arithmetic: numpy's uniform can fuse multiply-add on some builds (Windows ARM64), changing the last bit.
+                    "fill_fraction": lower_fill + (upper_fill - lower_fill) * float(fill_rng.random()),
                     "is_late": is_late,
                     "hotshot_recovers": int(
                         hotshot_rng.random() < vendor["hotshot_recovery_rate"]
