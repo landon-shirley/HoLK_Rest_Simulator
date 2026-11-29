@@ -12,7 +12,7 @@ from simulator.events import (
 )
 from simulator.inventory import consume_quantity_fifo
 from simulator.policy import OrderLine, PullLine
-from simulator.world import _apply_cover_impacts
+from simulator.world import _apply_cover_impacts, add_on_courses, add_on_mix
 
 
 class BaselinePolicy:
@@ -753,16 +753,13 @@ class BaselinePolicy:
                         ][event["status"]][event["kickoff"]][daypart]
             if apply_events and self._announced_demand_change(calendar_day):
                 covers = self._apply_announced_events(calendar_day, daypart, covers)
-            mixes = (
-                (1.0, self.config["sales_mix"]["entree"][daypart]),
+            mixes = [(1.0, self.config["sales_mix"]["entree"][daypart])]
+            mixes.extend(
                 (
-                    self.config["sales_mix"]["add_on_rates"][daypart]["starter"],
-                    self.config["sales_mix"]["starter"],
-                ),
-                (
-                    self.config["sales_mix"]["add_on_rates"][daypart]["dessert"],
-                    self.config["sales_mix"]["dessert"],
-                ),
+                    self.config["sales_mix"]["add_on_rates"][daypart][course],
+                    add_on_mix(self.config, course, daypart),
+                )
+                for course in add_on_courses(self.config)
             )
             for attach_rate, mix in mixes:
                 for item_id, item_share in mix.items():

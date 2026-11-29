@@ -106,11 +106,15 @@ def _validate_config(config: dict[str, Any]) -> None:
             f"{daypart} entree mix",
         )
         rates = sales_mix["add_on_rates"][daypart]
-        for course in ("starter", "dessert"):
+        for course in add_on_courses(config):
             if not 0 <= rates[course] <= 1:
                 raise ValueError(f"{daypart} {course} add-on rate must be in [0, 1]")
-    for course in ("starter", "dessert"):
-        _validate_mix(sales_mix[course], menu_items, course, f"{course} mix")
+            _validate_mix(
+                add_on_mix(config, course, daypart),
+                menu_items,
+                course,
+                f"{daypart} {course} mix",
+            )
     if not 0 <= config["substitution"]["share"] <= 1:
         raise ValueError("Substitution share must be in [0, 1]")
 
@@ -140,6 +144,23 @@ def _sample_choices(rng: Any, mix: dict[str, float], count: int) -> list[str]:
     return [str(item) for item in rng.choice(choices, size=count, p=probabilities)]
 
 
+def add_on_courses(config: dict[str, Any]) -> tuple[str, ...]:
+    """Return configured add-on courses in service order."""
+    if "side" in config["sales_mix"]:
+        return ("starter", "side", "dessert")
+    return ("starter", "dessert")
+
+
+def add_on_mix(
+    config: dict[str, Any], course: str, daypart: str
+) -> dict[str, float]:
+    """Get an add-on mix, supporting legacy flat and daypart-specific shapes."""
+    mix = config["sales_mix"][course]
+    if daypart in mix and isinstance(mix[daypart], dict):
+        return mix[daypart]
+    return mix
+
+
 def _generate_guests(
     seed: int,
     world_id: str,
@@ -164,22 +185,38 @@ def _generate_guests(
     )
     sampled_starters = _sample_choices(
         make_rng(seed, f"{prefix}_starter_choice"),
-        sales_mix["starter"],
+        add_on_mix(config, "starter", daypart),
         int(orders_starter.sum()),
     )
     sampled_desserts = _sample_choices(
         make_rng(seed, f"{prefix}_dessert_choice"),
-        sales_mix["dessert"],
+        add_on_mix(config, "dessert", daypart),
         int(orders_dessert.sum()),
     )
     starter_iter = iter(sampled_starters)
     dessert_iter = iter(sampled_desserts)
+    has_side_course = "side" in sales_mix
+    if has_side_course:
+        orders_side = (
+            make_rng(seed, f"{prefix}_side_course_addon").random(count)
+            < rates["side"]
+        )
+        sampled_sides = _sample_choices(
+            make_rng(seed, f"{prefix}_side_course_choice"),
+            add_on_mix(config, "side", daypart),
+            int(orders_side.sum()),
+        )
+        side_iter = iter(sampled_sides)
     # D60: which borrowed side a guest picks when their side is swapped.
     side_draws = make_rng(seed, f"{prefix}_side_choice").random(count)
     substitution_draws = {
         course: make_rng(seed, f"{prefix}_substitution_{course}").random((count, 2))
         for course in ("entree", "starter", "dessert")
     }
+    if has_side_course:
+        substitution_draws["side"] = make_rng(
+            seed, f"{prefix}_substitution_side"
+        ).random((count, 2))
 
     guests = []
     for guest_index in range(count):
@@ -196,6 +233,12 @@ def _generate_guests(
             "orders_dessert": int(orders_dessert_for_guest),
             "dessert_choice": next(dessert_iter) if orders_dessert_for_guest else None,
         }
+        if has_side_course:
+            orders_side_for_guest = bool(orders_side[guest_index])
+            guest["orders_side"] = int(orders_side_for_guest)
+            guest["side_choice"] = (
+                next(side_iter) if orders_side_for_guest else None
+            )
         for course, draws in substitution_draws.items():
             guest[f"{course}_sub_decision_u"] = float(draws[guest_index, 0])
             guest[f"{course}_sub_pick_u"] = float(draws[guest_index, 1])
@@ -339,7 +382,7 @@ def generate_world(
     """
     if config.get("menu_profile") == "moors_v2":
         raise NotImplementedError(
-            "The Moors v2 menu is a data preview; side-course and vendor "
+            "The Moors v2 menu is a data preview; storage/thaw and D76 vendor "
             "failure mechanics are not implemented"
         )
     _validate_config(config)
