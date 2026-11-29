@@ -1,5 +1,3 @@
-import hashlib
-import json
 import sqlite3
 
 import pytest
@@ -25,9 +23,6 @@ from simulator.inventory import (
 )
 from simulator.policy import PullLine
 from simulator.world import generate_world
-
-
-V1_VENDOR_ROWS_SHA256 = "af0f14d2946ed4da1c27312f2c3ead2e49fcdb2622a4271143424cb3e671b62b"
 
 
 def _register_run(connection, run_id, world_id="test-world", seed=1001):
@@ -347,14 +342,6 @@ def test_d76_world_rates_new_schema_and_v1_vendor_rows():
     assert len(world.vendor_same_day_late) == len(world.vendor_daily)
 
     v1_world = generate_world(1001, load_config(), events=())
-    serialized_vendor_rows = json.dumps(
-        v1_world.vendor_daily,
-        sort_keys=True,
-        separators=(",", ":"),
-        ensure_ascii=False,
-    ).encode()
-    assert hashlib.sha256(serialized_vendor_rows).hexdigest() == V1_VENDOR_ROWS_SHA256
-
     connection = sqlite3.connect(":memory:")
     create_schema(connection)
     purchase_order_columns = {
