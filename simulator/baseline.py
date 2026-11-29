@@ -10,7 +10,7 @@ from simulator.events import (
     opened_dayparts,
     weekday_reference_days,
 )
-from simulator.inventory import consume_quantity_fifo
+from simulator.inventory import consume_quantity_fifo, needs_thaw_pull
 from simulator.policy import OrderLine, PullLine
 from simulator.world import _apply_cover_impacts, add_on_courses, add_on_mix
 
@@ -43,7 +43,7 @@ class BaselinePolicy:
 
         for ingredient_id, ingredient in self.ingredients.items():
             vendor = self.vendor_config[ingredient["vendor_id"]]
-            if ingredient.get("frozen", False):
+            if needs_thaw_pull(ingredient):
                 lines.extend(
                     self._frozen_decisions(
                         ingredient_id, ingredient, vendor, observation
@@ -187,7 +187,11 @@ class BaselinePolicy:
                     f"{projection_floor_days} of {len(coverage_days)} days"
                 )
             if was_capped:
-                expiry_day = planned_delivery_day + ingredient["shelf_life_days"] - 1
+                expiry_day = (
+                    planned_delivery_day
+                    + self._usable_shelf_life_days(ingredient)
+                    - 1
+                )
                 reason += (
                     f"; capped at {order_cap:.1f} {unit}: sells "
                     f"{candidate_sellable:.1f} {unit} before expiry day "
@@ -386,7 +390,7 @@ class BaselinePolicy:
         on_hand_lots: list[dict[str, Any]],
         open_orders: list[dict[str, Any]],
     ) -> float:
-        shelf_life = ingredient.get("shelf_life_days")
+        shelf_life = self._usable_shelf_life_days(ingredient)
         coverage_end = arrival_day - 1
         coverage_days = [
             {"day_number": day_number}
@@ -580,10 +584,18 @@ class BaselinePolicy:
         long_life_min_shelf_days. Frozen chicken has its own rule (D47)."""
         if ingredient.get("shelf_stable", False):
             return True
-        return (
-            ingredient["shelf_life_days"]
-            >= self.settings["long_life_min_shelf_days"]
-        )
+        shelf_life = self._usable_shelf_life_days(ingredient)
+        return shelf_life is not None and shelf_life >= self.settings[
+            "long_life_min_shelf_days"
+        ]
+
+    @staticmethod
+    def _usable_shelf_life_days(ingredient: dict[str, Any]) -> int | None:
+        if "shelf_life_days" in ingredient:
+            return int(ingredient["shelf_life_days"])
+        if ingredient.get("usable_from_frozen", False):
+            return int(ingredient["frozen_shelf_life_days"])
+        return None
 
     def _ingredient_safety_buffer(
         self, ingredient: dict[str, Any]
@@ -806,7 +818,7 @@ class BaselinePolicy:
         dict[tuple[str, str], float],
         dict[tuple[str, str, int], float],
     ]:
-        shelf_life = ingredient.get("shelf_life_days")
+        shelf_life = self._usable_shelf_life_days(ingredient)
         supplies = []
         for index, lot in enumerate(on_hand_lots):
             if lot["quantity"] <= 0:

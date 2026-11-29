@@ -60,6 +60,15 @@ CREATE TABLE IF NOT EXISTS world_vendor_daily (
     FOREIGN KEY (world_id) REFERENCES simulation_worlds(world_id) ON DELETE CASCADE
 );
 
+CREATE TABLE IF NOT EXISTS world_vendor_same_day_late (
+    world_id TEXT NOT NULL,
+    day_number INTEGER NOT NULL,
+    vendor_id TEXT NOT NULL,
+    is_same_day_late INTEGER NOT NULL CHECK (is_same_day_late IN (0, 1)),
+    PRIMARY KEY (world_id, day_number, vendor_id),
+    FOREIGN KEY (world_id) REFERENCES simulation_worlds(world_id) ON DELETE CASCADE
+);
+
 -- D59: pre-drawn staple recovery (does the kitchen get more right away).
 CREATE TABLE IF NOT EXISTS world_staple_recovery (
     world_id TEXT NOT NULL,
@@ -503,6 +512,16 @@ def persist_world(
             )
             """,
             world.vendor_daily,
+        )
+        connection.executemany(
+            """
+            INSERT OR IGNORE INTO world_vendor_same_day_late (
+                world_id, day_number, vendor_id, is_same_day_late
+            ) VALUES (
+                :world_id, :day_number, :vendor_id, :is_same_day_late
+            )
+            """,
+            world.vendor_same_day_late,
         )
         connection.executemany(
             """

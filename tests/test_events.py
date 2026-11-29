@@ -294,11 +294,16 @@ def test_event_structure_errors_fail_loudly():
 
 def test_every_registry_target_accepts_its_allowed_operations():
     config = load_config()
+    for vendor in config["vendors"]:
+        vendor["same_day_late_rate"] = 0.05
+        vendor["next_day_miss_rate"] = 0.01
     examples = {
         "demand.covers": "demand.covers",
         "demand.covers.<daypart>": "demand.covers.dinner",
         "vendor.<vendor_id>.lead_time_days": "vendor.seafood.lead_time_days",
         "vendor.<vendor_id>.late_delivery_rate": "vendor.produce.late_delivery_rate",
+        "vendor.<vendor_id>.same_day_late_rate": "vendor.produce.same_day_late_rate",
+        "vendor.<vendor_id>.next_day_miss_rate": "vendor.produce.next_day_miss_rate",
         "vendor.<vendor_id>.short_shipment_rate": "vendor.meat_dry_goods.short_shipment_rate",
         "menu.<item_id>": "menu.filet_mignon",
         "calendar.open.<daypart>": "calendar.open.lunch",
