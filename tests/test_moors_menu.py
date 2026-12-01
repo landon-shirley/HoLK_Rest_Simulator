@@ -88,9 +88,8 @@ def test_moors_substitution_groups_only_reference_matching_courses():
         assert all(config["menu_items"][item_id]["course"] == course for item_id in ids)
 
 
-def test_moors_preview_cannot_run_before_world_mechanics_are_implemented():
-    with pytest.raises(NotImplementedError, match="data preview"):
-        generate_world(1001, load_config(menu_profile="moors_v2"))
+def test_moors_world_runs_on_development_seed():
+    assert generate_world(1001, load_config(menu_profile="moors_v2")).seed == 1001
 
 
 def test_unknown_menu_profile_is_rejected():

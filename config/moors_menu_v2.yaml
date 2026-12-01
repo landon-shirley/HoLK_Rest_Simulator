@@ -1,4 +1,12 @@
-# Synthetic Moors menu data preview. Not a runnable benchmark.
+# Synthetic Moors menu. Benchmark v2 is not frozen.
+lighthouse:
+  late_prior_same_day_rate: 0.05
+  late_prior_next_day_rate: 0.01
+  late_prior_deliveries: 10
+  late_hedge: true
+benchmark_v2:
+  version: v2
+  seeds: [9031, 9032, 9033, 9034, 9035, 9036, 9037, 9038, 9039, 9040, 9041, 9042, 9043, 9044, 9045, 9046, 9047, 9048, 9049, 9050, 9051, 9052, 9053, 9054, 9055, 9056, 9057, 9058, 9059, 9060]
 vendors:
 - vendor_id: VND-01
   delivery_weekdays:

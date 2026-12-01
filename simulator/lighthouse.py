@@ -79,6 +79,7 @@ class LighthousePolicy(BaselinePolicy):
         # D65: vendor delivery record learned from observations.
         self._placed: dict[tuple[str, int], dict[str, Any]] = {}
         self._delivery_days: dict[tuple[str, int], bool] = {}
+        self._d76_delivery_days: dict[tuple[str, int], str | None] = {}
         self.entrees = {
             item_id
             for item_id, item in config["menu_items"].items()
@@ -209,9 +210,25 @@ class LighthousePolicy(BaselinePolicy):
             key = (order["vendor_id"], order["placed_day"])
             if order.get("status") == "late" and key in self._placed:
                 self._placed[key]["late"] = True
+                if "next_day_miss_rate" in self.vendor_config[key[0]]:
+                    late_type = order.get("late_type")
+                    if late_type not in ("same_day_late", "next_day_miss"):
+                        raise ValueError(f"Unknown D76 late type: {late_type!r}")
+                    if self._placed[key].get("late_type") != "next_day_miss":
+                        self._placed[key]["late_type"] = late_type
         for key, placed in list(self._placed.items()):
             if placed["planned_day"] < today:
-                self._delivery_days[(key[0], placed["planned_day"])] = placed["late"]
+                day_key = (key[0], placed["planned_day"])
+                if "next_day_miss_rate" in self.vendor_config[key[0]]:
+                    previous = self._d76_delivery_days.get(day_key)
+                    late_type = placed.get("late_type")
+                    if previous == "next_day_miss" or late_type == "next_day_miss":
+                        late_type = "next_day_miss"
+                    elif previous == "same_day_late":
+                        late_type = previous
+                    self._d76_delivery_days[day_key] = late_type
+                else:
+                    self._delivery_days[day_key] = placed["late"]
                 del self._placed[key]
 
     def _record_placed(self, observation: dict[str, Any], lines: list) -> None:
@@ -233,6 +250,71 @@ class LighthousePolicy(BaselinePolicy):
         prior_late = self.settings["late_prior_rate"] * prior_n
         return (sum(days) + prior_late) / (len(days) + prior_n)
 
+    def d76_late_rate(self, vendor_id: str, late_type: str) -> float:
+        prior_keys = {
+            "same_day_late": "late_prior_same_day_rate",
+            "next_day_miss": "late_prior_next_day_rate",
+        }
+        prior = self.settings[prior_keys[late_type]]
+        days = [value for (vendor, _), value in self._d76_delivery_days.items()
+                if vendor == vendor_id]
+        weight = self.settings["late_prior_deliveries"]
+        return (sum(value == late_type for value in days) + prior * weight) / (len(days) + weight)
+
+    def _expected_daypart_usage(
+        self, ingredient_id: str, calendar_day: dict[str, Any],
+        daypart: str, today_number: int, history: list[dict[str, Any]],
+    ) -> float:
+        if not calendar_day["is_open"]:
+            return 0.0
+        world = self.config["world"]
+        demand = world["demand"]
+        day_date = self._date_for_day_number(calendar_day["day_number"])
+        from datetime import date
+        month = date.fromisoformat(day_date).strftime("%B")
+        covers = (
+            demand["base_covers"] * demand["daypart_share"][daypart]
+            * demand["day_of_week_factors"][calendar_day["day_of_week"]]
+            * demand["seasonality"][month]
+            * sum(state["probability"] * state["demand_factor"]
+                  for state in world["weather"]["states"].values())
+        )
+        if self.settings["calendar_adjustment"]:
+            for event in calendar_day["known_events"]:
+                if event["type"] == "football":
+                    covers *= world["calendar"]["football"]["factors"][event["status"]][event["kickoff"]][daypart]
+        if self._announced_demand_change(calendar_day):
+            covers = self._apply_announced_events(calendar_day, daypart, covers)
+        mixes = [(1.0, self.config["sales_mix"]["entree"][daypart])]
+        from simulator.world import add_on_courses
+        mixes.extend(
+            (self.config["sales_mix"]["add_on_rates"][daypart][course],
+             add_on_mix(self.config, course, daypart))
+            for course in add_on_courses(self.config)
+        )
+        projection = sum(
+            covers * attach * share * self.recipes[item].get(ingredient_id, 0)
+            for attach, mix in mixes for item, share in mix.items()
+        )
+        if today_number - 1 < self.settings["trailing_weeks"] * 7:
+            return projection
+        sample_days = [
+            day for day in range(today_number - self.settings["trailing_weeks"] * 7, today_number)
+            if self._weekday_for_day_number(day) == calendar_day["day_of_week"]
+        ]
+        trailing = sum(
+            sale["quantity"] * self.recipes[sale["item_id"]].get(ingredient_id, 0)
+            for sale in history
+            if sale["day_number"] in sample_days and sale["daypart"] == daypart
+        ) / max(len(sample_days), 1)
+        if self._announced_demand_change(calendar_day):
+            usual_day = dict(calendar_day, known_events=[
+                event for event in calendar_day["known_events"] if event["type"] != "injected"
+            ])
+            usual = self._expected_daypart_usage(ingredient_id, usual_day, daypart, 1, [])
+            trailing = trailing * projection / usual if usual > 0 else 0.0
+        return self._floor_usage(trailing, projection, ingredient_id)[0]
+
     def _extra_cover(
         self,
         ingredient_id: str,
@@ -248,6 +330,7 @@ class LighthousePolicy(BaselinePolicy):
             self.version < 2
             or ingredient.get("frozen", False)
             or self._is_long_life(ingredient)
+            or ("next_day_miss_rate" in vendor and not self.settings.get("late_hedge", True))
         ):
             return 0.0, ""
         arrivals = [
@@ -258,13 +341,13 @@ class LighthousePolicy(BaselinePolicy):
             and day["day_of_week"] in vendor["delivery_weekdays"]
             and not disables_deliveries(day["known_events"])
         ]
-        if not arrivals:
+        if not arrivals and "next_day_miss_rate" not in vendor:
             return 0.0, ""
         last_usable = planned_delivery_day + ingredient["shelf_life_days"] - 1
         hedge_days = [
             day
             for day in horizon
-            if delivery_after_next <= day["day_number"] < arrivals[0]
+            if arrivals and delivery_after_next <= day["day_number"] < arrivals[0]
             and day["day_number"] <= last_usable
             and day["is_open"]
         ]
@@ -272,6 +355,24 @@ class LighthousePolicy(BaselinePolicy):
             self._expected_usage_with_source(ingredient_id, day, today_number, history)[0]
             for day in hedge_days
         )
+        if "next_day_miss_rate" in vendor:
+            vendor_id = vendor["vendor_id"]
+            miss_rate = self.d76_late_rate(vendor_id, "next_day_miss")
+            same_rate = self.d76_late_rate(vendor_id, "same_day_late")
+            next_day = next((day for day in horizon
+                             if day["day_number"] == delivery_after_next), None)
+            part = "dinner" if vendor.get("delivery_time") == "afternoon" else "lunch"
+            part_usage = (
+                self._expected_daypart_usage(ingredient_id, next_day, part, today_number, history)
+                if next_day and delivery_after_next <= last_usable else 0.0
+            )
+            amount = miss_rate * usage + same_rate * part_usage
+            if amount <= 1e-12:
+                return 0.0, ""
+            return amount, (
+                f"; lateness hedge: {vendor_id} next-day {miss_rate:.1%} x {usage:.1f}, "
+                f"same-day {same_rate:.1%} x {part_usage:.1f} {ingredient['unit']}"
+            )
         rate = self.late_rate(vendor["vendor_id"])
         amount = rate * usage
         if amount <= 1e-12:

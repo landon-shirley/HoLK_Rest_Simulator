@@ -25,12 +25,15 @@ def load_config(
         with MOORS_MENU_PROFILE_PATH.open(encoding="utf-8") as profile_file:
             profile = yaml.safe_load(profile_file)
         if not isinstance(profile, dict) or set(profile) != {
-            "vendors", "menu_items", "sales_mix", "substitution", "inventory"
+            "vendors", "menu_items", "sales_mix", "substitution", "inventory",
+            "lighthouse", "benchmark_v2"
         }:
             raise ValueError("Moors menu profile has invalid sections")
         for key in ("vendors", "menu_items", "sales_mix", "substitution"):
             config[key] = profile[key]
         config["inventory"].update(profile["inventory"])
+        config["lighthouse"].update(profile["lighthouse"])
+        config["benchmark_v2"] = profile["benchmark_v2"]
         config["cost_source"] = {"type": "config", "per_entree_allowance": 0.0}
         config["menu_profile"] = menu_profile
     from simulator.costs import apply_cost_source
