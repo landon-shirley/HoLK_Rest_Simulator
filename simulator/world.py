@@ -383,19 +383,12 @@ def generate_world(
     config: dict[str, Any],
     seed_set: str = "development",
     events: tuple[Event, ...] | None = None,
-    *,
-    allow_preview: bool = False,
 ) -> World:
     """Generate the full world.
 
     events=None loads the repository events/ folder (the default world,
     including holidays per D30); pass () for a world with no injected events.
     """
-    if config.get("menu_profile") == "moors_v2" and not allow_preview:
-        raise NotImplementedError(
-            "The Moors v2 menu is a data preview; storage/thaw and D76 vendor "
-            "failure mechanics are not implemented"
-        )
     _validate_config(config)
     if events is None:
         events = load_events(DEFAULT_EVENTS_DIR, config)

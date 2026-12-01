@@ -37,12 +37,15 @@ def _money(value: float) -> str:
     return f"${value:,.2f}"
 
 
-def _frozen_commit() -> str:
+def _frozen_commit(tag: str = TAG) -> str:
     commit = subprocess.run(
-        ["git", "rev-parse", f"{TAG}^{{commit}}"],
-        cwd=ROOT, capture_output=True, text=True, check=True,
-    ).stdout.strip()
-    for base in (TAG, "HEAD"):
+        ["git", "rev-parse", f"{tag}^{{commit}}"],
+        cwd=ROOT, capture_output=True, text=True,
+    )
+    if commit.returncode:
+        raise SystemExit(f"Benchmark tag {tag} does not exist; refusing to run")
+    commit = commit.stdout.strip()
+    for base in (tag, "HEAD"):
         if subprocess.run(
             ["git", "diff", "--quiet", base, "--", "simulator", "config"], cwd=ROOT
         ).returncode:
@@ -52,34 +55,51 @@ def _frozen_commit() -> str:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--benchmark", choices=("v1", "v2"), default="v1")
     parser.add_argument("--workers", type=int, default=1)
     args = parser.parse_args()
 
-    if REPORT.exists():
-        raise SystemExit(f"{REPORT.name} exists: H1 runs once (D9)")
-    if not AA_REPORT.exists() or "- Result: **PASS**" not in AA_REPORT.read_text():
-        raise SystemExit("The Benchmark v1 A/A test must pass before H1 (D10)")
-    frozen_commit = _frozen_commit()
+    tag = f"benchmark-{args.benchmark}"
+    label = f"{tag}-h1"
+    report = ROOT / "reports" / f"benchmark_{args.benchmark}_h1.md"
+    aa_report = ROOT / "reports" / f"benchmark_{args.benchmark}_aa.md"
+    db = ROOT / "results" / f"benchmark_{args.benchmark}_h1.sqlite"
+    if args.benchmark == "v2":
+        frozen_commit = _frozen_commit(tag)
+    if report.exists():
+        raise SystemExit(f"{report.name} exists: H1 runs once (D9)")
+    if not aa_report.exists() or "- Result: **PASS**" not in aa_report.read_text():
+        raise SystemExit(f"The Benchmark {args.benchmark} A/A test must pass before H1 (D10)")
+    if args.benchmark == "v1":
+        frozen_commit = _frozen_commit(tag)
 
-    config = load_config()
-    benchmark = config["benchmark_v1"]
+    config = load_config(menu_profile="moors_v2" if args.benchmark == "v2" else None)
+    benchmark = config[f"benchmark_{args.benchmark}"]
     seeds = list(benchmark["seeds"])
     version = config["lighthouse"]["version"]
     lighthouse = PolicySpec(
         f"lighthouse_v{version}", factory="simulator.lighthouse:LighthousePolicy"
     )
 
-    DB.parent.mkdir(parents=True, exist_ok=True)
-    if DB.exists():
-        DB.unlink()
-    connection = sqlite3.connect(DB)
+    policies = [BASELINE, lighthouse]
+    ablation = PolicySpec(
+        "lighthouse_v2_no_late_hedge",
+        factory="simulator.lighthouse:LighthousePolicy",
+        settings={"late_hedge": False},
+    )
+    if args.benchmark == "v2":
+        policies.append(ablation)
+    db.parent.mkdir(parents=True, exist_ok=True)
+    if db.exists():
+        db.unlink()
+    connection = sqlite3.connect(db)
     started = time.time()
     results = run_many(
-        connection, seeds, config, LABEL, [BASELINE, lighthouse],
+        connection, seeds, config, label, policies,
         seed_set="benchmark", workers=args.workers,
     )
     elapsed = time.time() - started
-    summary = summarize(connection, results, LABEL, lighthouse.name, seed_set="benchmark")
+    summary = summarize(connection, results, label, lighthouse.name, seed_set="benchmark")
     versions = sorted(
         {row[0] for row in connection.execute("SELECT DISTINCT benchmark_version FROM simulation_runs")}
     )
@@ -98,13 +118,14 @@ def main() -> None:
 
     better = sum(
         c["difference"] > 0 for r in results for c in r["comparisons"]
+        if c["policy"] == lighthouse.name
     )
     lines = [
-        "# H1 on Benchmark v1 (D4, D6)",
+        f"# H1 on Benchmark {args.benchmark} (D4, D6)",
         "",
-        f"- Benchmark: {benchmark['version']} (tag {TAG}, commit {frozen_commit}); "
+        f"- Benchmark: {benchmark['version']} (tag {tag}, commit {frozen_commit}); "
         "simulator/ and config/ match the tag",
-        f"- Seeds: Benchmark30_v1, {seeds[0]}-{seeds[-1]} ({len(seeds)} seeds); "
+        f"- Seeds: Benchmark30_{args.benchmark}, {seeds[0]}-{seeds[-1]} ({len(seeds)} seeds); "
         f"benchmark_version on every run: {versions}",
         f"- Policy under test: Brunik's Lighthouse v{version} (frozen config); reference: baseline",
         f"- Code version: {_git_code_version()}",
@@ -149,8 +170,24 @@ def main() -> None:
         lines.append(
             f"| {result['seed']} | {_money(c['baseline_profit'])} | {_money(c['difference'])} |"
         )
-    REPORT.parent.mkdir(parents=True, exist_ok=True)
-    REPORT.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    if args.benchmark == "v2":
+        from simulator.evaluator import paired_summary
+        comparisons = [{c["policy"]: c for c in result["comparisons"]} for result in results]
+        weather = [
+            row[lighthouse.name]["difference"] - row[ablation.name]["difference"]
+            for row in comparisons
+        ]
+        remainder = [row[ablation.name]["difference"] for row in comparisons]
+        revenues = [row[lighthouse.name]["baseline_revenue"] for row in comparisons]
+        lines += ["", "## Descriptive, not part of H1", ""]
+        for title, differences in (("Weather hedging", weather), ("Policy-controlled remainder", remainder)):
+            part = paired_summary(differences, revenues)
+            lines.append(
+                f"- {title}: mean {_money(part['mean_difference'])}; 95% CI "
+                f"[{_money(part['ci_lower'])}, {_money(part['ci_upper'])}]"
+            )
+    report.parent.mkdir(parents=True, exist_ok=True)
+    report.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print("\n".join(lines))
 
 

@@ -56,16 +56,62 @@ def _money(value: float) -> str:
     return f"${value:,.2f}"
 
 
+def run_moors(args, config, seeds):
+    ablation = PolicySpec(
+        "lighthouse_v2_no_late_hedge",
+        factory="simulator.lighthouse:LighthousePolicy",
+        settings={"version": 2, "late_hedge": False},
+    )
+    db_path = Path(args.db or "results/m6_moors_v2_development.sqlite")
+    report = Path(args.report or "reports/m6_moors_v2_development.md")
+    db_path.parent.mkdir(parents=True, exist_ok=True)
+    if db_path.exists():
+        db_path.unlink()
+    connection = sqlite3.connect(db_path)
+    started = time.time()
+    results = run_many(
+        connection, seeds, config, "m6-moors-v2-development",
+        [BASELINE, LIGHTHOUSE_V2, ablation], workers=args.workers,
+    )
+    elapsed = time.time() - started
+    connection.close()
+    lines = [
+        "# Moors v2 development run (not a benchmark result)",
+        "",
+        f"- Seeds: {seeds[0]}-{seeds[-1]}",
+        f"- Code version: {_git_code_version()}",
+        f"- Runtime: {elapsed:.2f} seconds with {args.workers} worker(s)",
+        "",
+        "| Seed | Seconds | Arm | Adjusted profit | Revenue | Food cost % | Lost sales | Waste | Lighthouse v2 - baseline |",
+        "| --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: |",
+    ]
+    for result in results:
+        runs = {run["policy"]: run["metrics"] for run in result["runs"]}
+        difference = runs[LIGHTHOUSE_V2.name]["adjusted_profit"] - runs["baseline"]["adjusted_profit"]
+        for policy in ("baseline", LIGHTHOUSE_V2.name, ablation.name):
+            metrics = runs[policy]
+            lines.append(
+                f"| {result['seed']} | {result['elapsed_seconds']:.2f} | {policy} "
+                f"| {_money(metrics['adjusted_profit'])} | {_money(metrics['revenue'])} "
+                f"| {metrics['food_cost_pct']:.2f}% | {_money(metrics['lost_sales_dollars'])} "
+                f"| {_money(metrics['waste'])} | {_money(difference)} |"
+            )
+    report.parent.mkdir(parents=True, exist_ok=True)
+    report.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print("\n".join(lines))
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--first", type=int, default=1001)
     parser.add_argument("--count", type=int, default=30)
     parser.add_argument("--workers", type=int, default=1)
-    parser.add_argument("--db", default="results/m6_development.sqlite")
-    parser.add_argument("--report", default="reports/m6_development.md")
+    parser.add_argument("--db")
+    parser.add_argument("--report")
+    parser.add_argument("--menu-profile", choices=("moors_v2",))
     args = parser.parse_args()
 
-    config = load_config()
+    config = load_config(menu_profile=args.menu_profile)
     seeds = list(range(args.first, args.first + args.count))
     dev = config["seed_policy"]["development"]
     if not all(dev["minimum"] <= seed <= dev["maximum"] for seed in seeds):
@@ -73,7 +119,10 @@ def main() -> None:
             f"Seeds must be development seeds {dev['minimum']}-{dev['maximum']}"
         )
 
-    db_path = Path(args.db)
+    if args.menu_profile == "moors_v2":
+        run_moors(args, config, seeds)
+        return
+    db_path = Path(args.db or "results/m6_development.sqlite")
     db_path.parent.mkdir(parents=True, exist_ok=True)
     if db_path.exists():
         db_path.unlink()
@@ -225,7 +274,7 @@ def main() -> None:
     for event_id, metric, mean, low, high in impact_rows:
         fmt = (lambda v: f"{v:,.1f}") if metric.endswith("stockouts") else _money
         lines.append(f"| {event_id} | {metric} | {fmt(mean)} | {fmt(low)} | {fmt(high)} |")
-    report = Path(args.report)
+    report = Path(args.report or "reports/m6_development.md")
     report.parent.mkdir(parents=True, exist_ok=True)
     report.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print("\n".join(lines))

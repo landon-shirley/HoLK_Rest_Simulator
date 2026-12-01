@@ -49,7 +49,7 @@ def _moors_config(day_count=20):
 
 
 def _make_world(config, seed=1001):
-    return generate_world(seed, config, events=(), allow_preview=True)
+    return generate_world(seed, config, events=())
 
 
 def _delivery_setup(config, world, ingredient_id, vendor_id, due_day, quantity=10.0):
@@ -378,7 +378,7 @@ def test_d76_event_rate_targets_and_next_day_miss_precedence():
         ],
     }
     events = events_from_dicts([event], config)
-    world = generate_world(1001, config, events=events, allow_preview=True)
+    world = generate_world(1001, config, events=events)
     vendor_row = next(
         row
         for row in world.vendor_daily
@@ -461,9 +461,7 @@ def test_next_day_miss_arrives_on_the_vendor_next_delivery_day():
     setup["connection"].close()
 
 
-def test_default_preview_guard_remains_and_allow_preview_is_test_only():
+def test_moors_world_is_runnable():
     config = _moors_config(day_count=8)
-    with pytest.raises(NotImplementedError, match="data preview"):
-        generate_world(1001, config, events=())
-    world = generate_world(1001, config, events=(), allow_preview=True)
+    world = generate_world(1001, config, events=())
     assert len(world.daily) == 8

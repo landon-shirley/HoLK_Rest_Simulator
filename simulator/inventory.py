@@ -1762,10 +1762,11 @@ def run_simulation(
     if world.seed_set == "benchmark":
         # D66: only the frozen Benchmark30_v1 seeds run, and each run records
         # the benchmark version it belongs to.
-        frozen = config.get("benchmark_v1")
+        benchmark_key = "benchmark_v2" if config.get("menu_profile") == "moors_v2" else "benchmark_v1"
+        frozen = config.get(benchmark_key)
         if not frozen or world.seed not in frozen["seeds"]:
             raise ValueError(
-                f"Benchmark seed {world.seed} is not in the frozen Benchmark30_v1 set"
+                f"Benchmark seed {world.seed} is not in the frozen Benchmark30_{benchmark_key[-2:]} set"
             )
         benchmark_version = frozen["version"]
     persist_world(

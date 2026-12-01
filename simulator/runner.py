@@ -15,6 +15,7 @@ streams, and results are written in seed order.
 import importlib
 import json
 import sqlite3
+import time
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -162,6 +163,7 @@ def run_seed(
 
     Returns plain data only (picklable), for writing to the results database.
     """
+    started = time.perf_counter() if config.get("menu_profile") == "moors_v2" else None
     world = generate_world(seed, config, seed_set=seed_set, events=events)
     connection = sqlite3.connect(":memory:")
     create_schema(connection)
@@ -213,6 +215,8 @@ def run_seed(
         "event_impacts": impacts,
     }
     connection.close()
+    if started is not None:
+        result["elapsed_seconds"] = time.perf_counter() - started
     return result
 
 
