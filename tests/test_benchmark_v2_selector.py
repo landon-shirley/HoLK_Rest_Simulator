@@ -63,6 +63,22 @@ def test_benchmark_check_uses_selected_profile(profile):
     connection.close()
 
 
+@pytest.mark.parametrize(("profile", "version"), [(None, "v1"), ("moors_v2", "v2")])
+def test_selected_benchmark_version_is_recorded_with_development_seed_fixture(profile, version):
+    config = load_config(menu_profile=profile)
+    config["world"]["day_count"] = 3
+    config["world"]["policy_days"] = 2
+    config[f"benchmark_{version}"] = {"version": version, "seeds": [1001]}
+    world = replace(generate_world(1001, config, events=()), seed_set="benchmark")
+    connection = sqlite3.connect(":memory:")
+    create_schema(connection)
+    run_simulation(connection, world, config, "selected", BaselinePolicy(config))
+    assert connection.execute(
+        "SELECT benchmark_version FROM simulation_runs WHERE run_id = 'selected'"
+    ).fetchone() == (version,)
+    connection.close()
+
+
 def test_primary_h1_summary_ignores_ablation():
     config = load_config(menu_profile="moors_v2")
     config["world"]["day_count"] = 8
