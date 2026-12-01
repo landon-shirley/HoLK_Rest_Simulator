@@ -35,36 +35,42 @@ def _money(value: float) -> str:
     return f"${value:,.2f}"
 
 
-def _frozen_code_matches() -> str:
+def _frozen_code_matches(tag: str = TAG) -> str:
     """The tag's commit, if simulator/ and config/ match it exactly."""
     commit = subprocess.run(
-        ["git", "rev-parse", f"{TAG}^{{commit}}"],
-        cwd=ROOT, capture_output=True, text=True, check=True,
-    ).stdout.strip()
+        ["git", "rev-parse", f"{tag}^{{commit}}"],
+        cwd=ROOT, capture_output=True, text=True,
+    )
+    if commit.returncode:
+        raise SystemExit(f"Benchmark tag {tag} does not exist; refusing to run")
+    commit = commit.stdout.strip()
     changed = subprocess.run(
-        ["git", "diff", "--quiet", TAG, "--", "simulator", "config"], cwd=ROOT
+        ["git", "diff", "--quiet", tag, "--", "simulator", "config"], cwd=ROOT
     ).returncode
     dirty = subprocess.run(
         ["git", "diff", "--quiet", "HEAD", "--", "simulator", "config"], cwd=ROOT
     ).returncode
     if changed or dirty:
-        raise SystemExit(f"simulator/ or config/ differ from {TAG}; refusing to run")
+        raise SystemExit(f"simulator/ or config/ differ from {tag}; refusing to run")
     return commit
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--benchmark", choices=("v1", "v2"), default="v1")
     parser.add_argument("--workers", type=int, default=1)
-    parser.add_argument("--db", default="results/benchmark_v1_aa.sqlite")
-    parser.add_argument("--report", default="reports/benchmark_v1_aa.md")
+    parser.add_argument("--db")
+    parser.add_argument("--report")
     args = parser.parse_args()
 
-    frozen_commit = _frozen_code_matches()
-    config = load_config()
-    benchmark = config["benchmark_v1"]
+    tag = f"benchmark-{args.benchmark}"
+    label = f"{tag}-aa"
+    frozen_commit = _frozen_code_matches(tag)
+    config = load_config(menu_profile="moors_v2" if args.benchmark == "v2" else None)
+    benchmark = config[f"benchmark_{args.benchmark}"]
     seeds = list(benchmark["seeds"])
 
-    db_path = Path(args.db)
+    db_path = Path(args.db or f"results/benchmark_{args.benchmark}_aa.sqlite")
     db_path.parent.mkdir(parents=True, exist_ok=True)
     if db_path.exists():
         db_path.unlink()
@@ -74,14 +80,14 @@ def main() -> None:
         connection,
         seeds,
         config,
-        LABEL,
+        label,
         [BASELINE, AA_POLICY, VARIANT],
         seed_set="benchmark",
         workers=args.workers,
     )
     elapsed = time.time() - started
-    aa = summarize(connection, results, LABEL, AA_POLICY.name, seed_set="benchmark")
-    power = summarize(connection, results, LABEL, VARIANT.name, seed_set="benchmark")
+    aa = summarize(connection, results, label, AA_POLICY.name, seed_set="benchmark")
+    power = summarize(connection, results, label, VARIANT.name, seed_set="benchmark")
     versions = {
         row[0]
         for row in connection.execute(
@@ -98,11 +104,11 @@ def main() -> None:
     ]
     passed = aa_test(aa)
     lines = [
-        "# Benchmark v1 A/A test (D10)",
+        f"# Benchmark {args.benchmark} A/A test (D10)",
         "",
-        f"- Benchmark: {benchmark['version']} (tag {TAG}, commit {frozen_commit}); "
+        f"- Benchmark: {benchmark['version']} (tag {tag}, commit {frozen_commit}); "
         f"simulator/ and config/ match the tag",
-        f"- Seeds: Benchmark30_v1, {seeds[0]}-{seeds[-1]} ({len(seeds)} seeds); "
+        f"- Seeds: Benchmark30_{args.benchmark}, {seeds[0]}-{seeds[-1]} ({len(seeds)} seeds); "
         f"benchmark_version recorded on every run: {sorted(versions)}",
         f"- Code version: {_git_code_version()}",
         f"- Runtime: {elapsed / 60:.1f} min with {args.workers} worker(s)",
@@ -139,7 +145,7 @@ def main() -> None:
             f"| {_money(by_policy[AA_POLICY.name]['difference'])} "
             f"| {_money(by_policy[VARIANT.name]['difference'])} |"
         )
-    report = Path(args.report)
+    report = Path(args.report or f"reports/benchmark_{args.benchmark}_aa.md")
     report.parent.mkdir(parents=True, exist_ok=True)
     report.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print("\n".join(lines))

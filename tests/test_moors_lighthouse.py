@@ -1,15 +1,12 @@
 import sqlite3
-from dataclasses import replace
+from datetime import date, timedelta
 
 import pytest
 
-from simulator import create_schema, load_config
+from simulator import load_config
 from simulator.lighthouse import LighthousePolicy
-from simulator.policy import OrderLine
 from simulator.runner import BASELINE, PolicySpec, run_many
-from simulator.world import generate_world
 from tests.test_baseline import _observation
-from datetime import date, timedelta
 
 
 def _policy(**settings):
@@ -68,6 +65,20 @@ def test_same_day_hedge_uses_vendor_daypart(vendor_id, part):
     assert amount >= same_only
     policy.settings["late_hedge"] = False
     assert policy._extra_cover(ingredient_id, ingredient, vendor, 29, horizon, [], planned, after_next) == (0.0, "")
+
+
+def test_frozen_and_long_life_items_receive_no_hedge():
+    policy = _policy()
+    start = date.fromisoformat(policy.config["world"]["start_date"])
+    horizon = _observation(29, start + timedelta(days=28))["calendar"]["horizon"]
+    for ingredient_id in ("ING-01", "ING-07"):
+        ingredient = policy.ingredients[ingredient_id]
+        vendor = policy.vendor_config[ingredient["vendor_id"]]
+        planned = policy._planned_delivery_day(29, horizon, vendor)
+        _, after_next = policy._coverage_days(29, horizon, vendor)
+        assert policy._extra_cover(
+            ingredient_id, ingredient, vendor, 29, horizon, [], planned, after_next
+        ) == (0.0, "")
 
 
 @pytest.mark.slow
