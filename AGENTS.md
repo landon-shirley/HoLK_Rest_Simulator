@@ -25,7 +25,9 @@ Workflow: spec → build → review → Landon decides.
 - **Never use Python's built-in `hash()` for seeds.** It is randomized per process. Derive subsystem seeds with `hashlib.sha256` over the master seed and the subsystem name, then pass the result to `numpy.random.SeedSequence`.
 - **Streams are derived by subsystem name, never by creation order.** Adding a new subsystem must not change any existing stream.
 - **Policies never touch world generation.** The world is generated in full before any policy runs.
-- **Seed ranges:** development seeds come only from 1000–1999. Seeds 9000–9999 are reserved for the benchmark. Never use them.
+- **Seed ranges:** development seeds come only from 1000–1999. Seeds 9000–9999 are reserved for the benchmark. Never use them, with two exceptions:
+- Guard tests: the three tests in tests/test_world.py that check the reserved range (test_seed_range_rejects_reserved_benchmark_seeds, test_benchmark_v1_is_the_frozen_seeds_9001_to_9030, test_unlisted_benchmark_seed_cannot_be_run) may use or assert reserved seeds and run in the normal fast suite. They only check that reserved seeds are refused or listed correctly; they never run a benchmark arm or report results. Seed 9000 itself is in no benchmark set. Do not add new tests to this list without Landon's approval.
+- Official runs: formal A/A and H1 runs on benchmark seeds happen only when Landon starts them, in the pinned environment.
 
 ## Environment
 
