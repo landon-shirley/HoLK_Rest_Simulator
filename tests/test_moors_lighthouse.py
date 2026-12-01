@@ -71,7 +71,7 @@ def test_frozen_and_long_life_items_receive_no_hedge():
     policy = _policy()
     start = date.fromisoformat(policy.config["world"]["start_date"])
     horizon = _observation(29, start + timedelta(days=28))["calendar"]["horizon"]
-    for ingredient_id in ("ING-01", "ING-07"):
+    for ingredient_id in ("ING-01", "ING-07", "ING-37"):
         ingredient = policy.ingredients[ingredient_id]
         vendor = policy.vendor_config[ingredient["vendor_id"]]
         planned = policy._planned_delivery_day(29, horizon, vendor)
