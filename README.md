@@ -1,52 +1,104 @@
-# Brunik's Lighthouse Simulator
+# Brunik's Lighthouse
 
-A deterministic restaurant inventory simulator for comparing ordering
-policies fairly. One full-service restaurant (10 menu items, 20 ingredients,
-three vendors) runs a 395-day year: 365 scored policy days plus a 30-day
-settlement period. Every random draw (guests, choices, weather, vendor
-failures) is generated before any policy runs, so two policies on the same
-seed face exactly the same world and their profit difference is the policy's
-effect alone.
+<!-- VIDEO BANNER PLACEHOLDER: a short video banner replaces the old wordmark here in a later task. -->
 
-`Spec.md` is the single source of truth: design, decision log (D1-D67),
-calibration and change history. `AGENTS.md` holds the working rules.
+**A restaurant inventory simulator for testing whether an ordering assistant
+actually helps a kitchen manager, using a pre-registered, frozen benchmark.**
 
-## Result: H1 passed on Benchmark v1
+Brunik's Lighthouse is an ordering policy that suggests what to order and
+when, so the manager spends less time on spreadsheets and more time with
+people. It is built to support managers, not to replace or outperform a
+seasoned one. This repository holds the simulator it is tested in and the
+rules for testing it fairly.
 
-H1 (D4): the Brunik's Lighthouse policy earns more adjusted profit than a
-competent par-level baseline across 30 paired seeds. It passes only if the
-95% confidence interval of the per-seed differences is above zero and the
-mean gain is at least 0.5% of baseline revenue (D6).
+## The restaurant
 
-On Benchmark30_v1 (seeds 9001-9030, git tag `benchmark-v1`), Lighthouse v2
-earned **+$57,576 per seed** over the baseline (95% CI [$54,604, $60,548],
-better on 30/30 seeds; threshold $18,690). The A/A test passed first: the
-baseline against itself gave exactly zero on every seed. Accepted by Landon
-on 2026-11-24 (D67). Reports: `reports/benchmark_v1_aa.md`,
-`reports/benchmark_v1_h1.md`.
+The simulated restaurant is **A Night on the Moors**, a fictional
+full-service restaurant written for this project (food and kitchen only, no
+bar). It has a full menu with sides, four vendors with their own delivery
+days, and dry, cooler and freezer storage with thaw times for frozen items.
 
-Where the gain comes from (development seeds, each version against the one
-before it; `docs/lighthouse_design.md`):
+**All data is synthetic.** The menu, recipes, guests and demand are invented.
+Ingredient costs are a market-rate estimate list
+(`config/costs/market_rate_2026-11.csv`), not vendor quotes. No data comes
+from a real restaurant.
 
-| Version | Edge | Gain |
-| --- | --- | --- |
-| v0 | Stockout-aware demand: sales cut short by a sell-out are scaled up to estimated demand | +$6,512 |
-| v1 | No forecast floor for chicken (dropping it everywhere lost $73,727) | +$2,134 |
-| v2 | Vendor late-delivery hedging, with late rates learned from its own orders | +$50,954 |
+## How the simulation works
 
-Most of the gain is the lateness hedge, a risk the baseline leaves out by
-design (D17). The baseline's forecast floor uses the world's true mean
-demand, so ordinary forecasting improvements are small.
+- A world is generated in full from a seed before any policy runs: guests,
+  menu choices, weather, events and vendor failures. Two policies on the same
+  seed face exactly the same year, so their profit difference is the
+  policy's effect alone.
+- A run is 395 days: 365 scored days plus a 30-day settlement period.
+- **Late deliveries are weather.** Vendors are sometimes late or miss a day.
+  The policy cannot change that; it can only plan for it. Rates come from
+  outside estimates (D76) and are never tuned to make a policy look good or
+  credited to one.
+- A policy sees only what a manager would see: sales, the 86'd log, stock on
+  hand, open orders, the calendar, noisy forecasts and vendor schedules. It
+  never sees the world's hidden tables.
+- The comparison arm is a competent par-level baseline, a careful manager
+  following good standard practice.
+- The score is **adjusted profit**, not food cost % alone. A low food cost can
+  hide empty shelves, so lost sales and waste are counted too.
+
+## Validation method
+
+The project follows a validation protocol written before any benchmark
+result was seen:
+
+1. **Pre-registered hypothesis (H1, D77).** Lighthouse v2 earns more adjusted
+   profit than the baseline over 30 paired seeds. It passes only if the lower
+   bound of the two-sided 95% paired t-interval is above zero **and** the mean
+   gain is at least 0.5% of baseline revenue.
+2. **Development and benchmark seeds are separate.** Tuning uses development
+   seeds 1000-1999 only. Benchmark seeds 9000-9999 are reserved, and the
+   simulator refuses any benchmark seed outside the frozen set.
+3. **Frozen benchmark (D83).** Benchmark v2 is frozen at the git tag
+   `benchmark-v2`: seeds 9031-9060, the world model, the baseline, the
+   evaluator, the H1 rule and the Lighthouse v2 policy. Any change creates a
+   new benchmark version.
+4. **Pinned environment.** Official runs happen only in GitHub Actions on
+   `ubuntu-26.04`, CPython 3.13.18, numpy 2.5.4, scipy 1.16.3, PyYAML 6.0.3
+   (`.github/workflows/benchmark-v2.yml`).
+5. **A/A test first.** The baseline runs against itself on the benchmark
+   seeds and must show zero difference before H1 runs.
+6. **H1 runs once.** The H1 script stops if its report already exists.
+
+`Spec.md` is the source of truth: design, the dated decision log (D-numbers
+above), calibration and change history. `AGENTS.md` holds the rules for AI
+coding agents working in the repo.
+
+## Status
+
+| Step | Status |
+| --- | --- |
+| Benchmark v2 frozen (tag `benchmark-v2`) | Done, 2026-12-01 |
+| Benchmark v2 A/A test | **Pending** |
+| Benchmark v2 H1 | **Pending** (runs after the A/A passes) |
+
+There is no Benchmark v2 result yet. Development runs on seeds 1001-1003 are
+in `reports/m6_moors_v2_development.md`; they are for development only and
+are not evidence for H1.
+
+**Earlier work (Benchmark v1).** An earlier version of the simulator, with a
+different 10-item menu, was benchmarked in a private development repository
+(D66, D67). H1 passed there, with most of the gain coming from planning
+around late deliveries. That world used vendor failure rates about 10 times
+harsher than the outside estimates adopted for v2 (D76), so v1 is not
+comparable to v2. The v1 reports are kept in `reports/benchmark_v1_*.md` for
+the record; the `benchmark-v1` tag is not in this repository, so v1 cannot
+be re-run from here.
 
 ## Setup
 
-Python 3 with the pinned packages:
+Python 3.13 with the pinned packages:
 
 ```
 pip install -r requirements.txt
 ```
 
-Run the fast tests from the repository root:
+Run the fast tests from the repository root (the same command CI runs):
 
 ```
 python -m pytest -m "not slow" -q -p no:cacheprovider
@@ -58,75 +110,58 @@ Run the complete suite, including slow full-year simulations:
 python -m pytest -q -p no:cacheprovider
 ```
 
+## Running development comparisons
+
+Development seeds only (1000-1999). A Moors run compares the baseline,
+Lighthouse v2, and Lighthouse v2 with late-delivery planning turned off:
+
+```
+python scripts/run_m6.py --menu-profile moors_v2 --first 1001 --count 3 --workers 4
+```
+
+Each seed is a full simulated year per arm. The committed development run
+took about 18 minutes per seed with 4 workers.
+
+The official Benchmark v2 A/A and H1 are started by hand from the
+**Benchmark v2** workflow in GitHub Actions. They check out the
+`benchmark-v2` tag and run:
+
+```
+python scripts/run_benchmark_aa.py --benchmark v2 --workers 4
+python scripts/run_h1.py --benchmark v2 --workers 4
+```
+
+Both scripts refuse to run if `simulator/` or `config/` differ from the tag.
+
 ## Layout
 
 | Path | Contents |
 | --- | --- |
-| `config/config.yaml` | Every calibrated value: world, vendors, menu, recipes, baseline, Lighthouse, seed sets, Benchmark v1 seeds |
+| `config/config.yaml` | World, vendors, baseline, Lighthouse and seed-set settings |
+| `config/moors_menu_v2.yaml` | A Night on the Moors menu, recipes, storage and Benchmark v2 seeds |
+| `config/costs/` | Synthetic market-rate ingredient costs |
 | `simulator/world.py` | Deterministic world generation from named RNG streams |
-| `simulator/inventory.py` | Daily timeline: deliveries, thaw pulls, service, stockouts, substitution, waste |
-| `simulator/baseline.py` | Baseline order-up-to policy (D12, D19, D24, D43-D57) |
-| `simulator/lighthouse.py` | Brunik's Lighthouse v0-v2 (D62-D65) |
-| `simulator/evaluator.py` | Scoring: adjusted profit and supporting metrics (D20) |
-| `simulator/runner.py` | Multi-seed paired runner, summaries, detectability |
-| `scripts/` | Development runs and the benchmark scripts below |
-| `reports/` | Committed results of every sweep and run |
+| `simulator/inventory.py` | Daily timeline: deliveries, thaw pulls, service, stockouts, waste |
+| `simulator/baseline.py` | Par-level baseline policy |
+| `simulator/lighthouse.py` | Brunik's Lighthouse policy |
+| `simulator/evaluator.py` | Scoring: adjusted profit and supporting metrics |
+| `simulator/runner.py` | Paired multi-seed runner and summaries |
+| `scripts/` | Development runs and the benchmark scripts |
+| `reports/` | Committed reports of every development and benchmark run |
+| `docs/` | Lighthouse design notes |
 | `results/` | Local SQLite outputs (not committed) |
-
-## Running
-
-Development seeds are 1000-1999. Tune and compare only on these.
-
-```
-python scripts/run_m6.py --workers 4
-```
-
-This runs A/A, detectability and Lighthouse v0-v2 against the baseline on
-seeds 1001-1030, and writes `reports/m6_development.md` by default (use
-`--report` to write elsewhere). `scripts/run_calibration_sweep.py` runs
-baseline setting sweeps.
-
-For the Benchmark v2 **development preview**, compare both cost sources on
-development seeds 1001-1010 using the cost-only profile:
-
-```
-python scripts/compare_cost_sources.py --first 1001 --count 10 --workers 4 --cost-profile config/benchmark_v2_preview.yaml --report reports/benchmark_v2_development_preview.md
-```
-
-The profile selects the market-rate prices and D70's $1 per-entree allowance. It
-does not change the default config or define a formal benchmark, seed set,
-freeze, A/A test, or H1 result.
-
-The Moors menu data can be inspected with `load_config(menu_profile="moors_v2")`.
-This is a non-runnable data preview: sides, the D76 vendor failure types,
-storage and frozen-item handling still require implementation. It does not
-change the default Phase 1A configuration. Its recipe quantities include the
-BOM's prep-loss adjustment, and its per-entree allowance is zero.
-
-Benchmark seeds 9001-9030 are used only by the two benchmark scripts. Both
-refuse to run unless `simulator/` and `config/` match the `benchmark-v1` tag,
-and the simulator refuses any other benchmark seed:
-
-```
-python scripts/run_benchmark_aa.py --workers 4
-python scripts/run_h1.py --workers 4
-```
-
-`run_h1.py` runs once: it stops if its report already exists.
 
 ## Writing a policy
 
 A policy is any object with `name` and `decide(observation)`, returning
 `simulator.OrderLine` purchase orders and `simulator.policy.PullLine` thaw
-pulls for frozen chicken. The observation holds operational history (sales,
-the 86'd log), current lots, open orders, the calendar with announced events,
-noisy weather forecasts and vendor schedules, never raw world tables. Run it
-with `simulator.run_simulation(connection, world, config, run_id, policy)`
-after `simulator.create_schema(connection)`, or pass a
-`simulator.runner.PolicySpec` to `run_many` for paired multi-seed runs.
+pulls for frozen items. Run it with
+`simulator.run_simulation(connection, world, config, run_id, policy)` after
+`simulator.create_schema(connection)`, or pass a
+`simulator.runner.PolicySpec` to `run_many` for paired multi-seed runs. New
+policies are developed on development seeds; a benchmark result for a new
+policy needs its own pre-registration.
 
-## Changing the benchmark
+## License
 
-Benchmark v1 is frozen (D9, D66). Any change to the world, the baseline,
-the evaluator or the seed sets makes Benchmark v2: record the decision in
-`Spec.md`, tag the new version, rerun every policy and cite the version.
+MIT. See `LICENSE`.
