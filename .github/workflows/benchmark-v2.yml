@@ -10,9 +10,14 @@ on:
         options:
           - aa
           - h1
+      aa_run_id:
+        description: A/A workflow run ID required for H1
+        required: false
+        type: string
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   benchmark:
@@ -30,8 +35,46 @@ jobs:
           cache: pip
       - name: Install dependencies
         run: pip install -r requirements.txt
+      - name: Require A/A run ID for H1
+        if: inputs.run == 'h1'
+        shell: bash
+        env:
+          AA_RUN_ID: ${{ inputs.aa_run_id }}
+        run: |
+          if [[ -z "$AA_RUN_ID" ]]; then
+            echo "::error::aa_run_id is required when run is h1."
+            exit 1
+          fi
+          if [[ ! "$AA_RUN_ID" =~ ^[0-9]+$ ]]; then
+            echo "::error::aa_run_id must be a numeric GitHub Actions run ID."
+            exit 1
+          fi
+      - name: Download A/A artifact for H1
+        if: inputs.run == 'h1'
+        uses: actions/download-artifact@v4
+        with:
+          name: benchmark-v2-aa-${{ inputs.aa_run_id }}
+          path: aa-artifact
+          repository: ${{ github.repository }}
+          run-id: ${{ inputs.aa_run_id }}
+          github-token: ${{ github.token }}
+      - name: Restore A/A report for H1
+        if: inputs.run == 'h1'
+        shell: bash
+        env:
+          AA_RUN_ID: ${{ inputs.aa_run_id }}
+        run: |
+          source_report="aa-artifact/reports/benchmark_v2_aa.md"
+          if [[ ! -f "$source_report" ]]; then
+            echo "::error::A/A artifact from workflow run $AA_RUN_ID is missing reports/benchmark_v2_aa.md."
+            exit 1
+          fi
+          mkdir -p reports
+          cp "$source_report" reports/benchmark_v2_aa.md
       - name: Record environment
         shell: bash
+        env:
+          AA_RUN_ID: ${{ inputs.aa_run_id }}
         run: |
           {
             echo '$ python --version'
@@ -45,6 +88,9 @@ jobs:
             echo
             echo '$ git rev-parse HEAD'
             git rev-parse HEAD
+            echo
+            echo '$ aa_run_id'
+            printf '%s\n' "${AA_RUN_ID:-<not supplied>}"
           } | tee benchmark-v2-environment.txt
       - name: Run Benchmark v2 A/A
         if: inputs.run == 'aa'
