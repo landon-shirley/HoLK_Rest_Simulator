@@ -4,7 +4,7 @@ Status: design approved by Landon 2026-11-23. v0, v1 and v2 built 2026-11-24 on 
 
 ## Source
 
-Brunik's Lighthouse is adapted from the agents in `landon-shirley/Multi-Agent-Operations-Platform` (the "Brunik" app, commit 870c81a). Those agents run on hard-coded sample values; their logic is kept where it fits the simulator and adjusted where it does not.
+Brunik's Lighthouse is adapted from the agents in an earlier private prototype (the "Brunik" app). Those agents run on hard-coded sample values; their logic is kept where it fits the simulator and adjusted where it does not.
 
 | Source agent | Source logic | In the simulator |
 | --- | --- | --- |
