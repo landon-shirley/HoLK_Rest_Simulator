@@ -74,12 +74,29 @@ coding agents working in the repo.
 | Step | Status |
 | --- | --- |
 | Benchmark v2 frozen (tag `benchmark-v2`) | Done, 2026-12-01 |
-| Benchmark v2 A/A test | **Pending** |
-| Benchmark v2 H1 | **Pending** (runs after the A/A passes) |
+| Benchmark v2 A/A test | **Passed**, 2026-12-02: every paired difference exactly $0 (`reports/benchmark_v2_aa.md`) |
+| Benchmark v2 H1 | **Passed**, 2026-12-02; accepted 2026-12-03 (D84, `reports/benchmark_v2_h1.md`) |
 
-There is no Benchmark v2 result yet. Development runs on seeds 1001-1003 are
-in `reports/m6_moors_v2_development.md`; they are for development only and
-are not evidence for H1.
+
+**Benchmark v2 result.** On the 30 frozen benchmark seeds (9031-9060),
+Lighthouse v2 earned **$18,729.71 more adjusted profit per seed** than the
+baseline (95% CI $17,572.53 to $19,886.89). The pass bar was $15,810.46
+(0.5% of baseline revenue), and Lighthouse came out ahead on all 30 seeds.
+Most of the gain is fewer lost sales: lost sales fell by $28,957.70 per seed,
+while waste rose by $1,838.91.
+
+
+About 71% of the gain ($13,252.72 per seed) comes from planning around late
+deliveries, a risk the baseline leaves out by design; the rest ($5,476.99)
+comes from the policy's other rules. That split is descriptive and is not
+part of the H1 test. H1 assumes every late delivery is logged (D77). Both
+runs used the pinned environment in GitHub Actions at tag `benchmark-v2`
+(A/A run 46966683773, H1 run 47009811363).
+
+
+Development runs on seeds 1001-1003 are in
+`reports/m6_moors_v2_development.md`; they are for development only and are
+not evidence for H1.
 
 **Earlier work (Benchmark v1).** An earlier version of the simulator, with a
 different 10-item menu, was benchmarked in a private development repository
