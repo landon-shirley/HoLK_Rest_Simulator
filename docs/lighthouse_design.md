@@ -18,9 +18,9 @@ Brunik's Lighthouse is adapted from the agents in an earlier private prototype (
 ## Versions (D41, D62)
 
 - **v0: stockout-aware demand only.** When the 86'd log shows an item sold out partway through a daypart, estimate its uncensored demand for that daypart from its sales before the stockout and the share of the daypart's guests served by then. Example: 30 sold before it ran out at guest 120 of about 200 counts as about 50. The forecast uses the uncensored figures, so it does not drift down after stockouts.
-- **v1: v0 plus vendor late-delivery hedging.** The anomaly agent tracks each vendor's late deliveries from observed order history and adds cover ahead of a vendor's delivery when it runs late (D17 left this for agents).
+- **v1: v0 plus lead-time variance buffering.** The anomaly agent tracks each vendor's late deliveries from observed order history and adds safety stock ahead of that vendor's deliveries, sized to absorb delays it cannot prevent (D17 left this for agents).
 
-Each version is measured paired against the one before it with the M6 runner: v0 vs. baseline isolates stockout-aware demand; v1 vs. v0 isolates lateness hedging.
+Each version is measured paired against the one before it with the M6 runner: v0 vs. baseline isolates stockout-aware demand; v1 vs. v0 isolates lead-time variance buffering.
 
 D62 (Landon 2026-11-24): every version adds exactly one edge. v0 keeps the baseline's ordering and pull rules and its D19 projection floor, and only replaces the sales history it forecasts from with uncensored demand. The other parts of the table above (weekday forecast blend with smoothing, uncertainty-scaled safety stock with the 0.70 governance fallback, dropping the D19 floor) are later versions, one edge each, in an order Landon sets. v0 counts a daypart's guests as entrees sold, since the observation has no cover counts, and scales only when at least 10% of the daypart had been served (min_observed_share).
 
@@ -39,7 +39,7 @@ D62 (Landon 2026-11-24): every version adds exactly one edge. v0 keeps the basel
 | --- | --- | --- |
 | v0 | Stockout-aware demand (D62) | +$6,512 per seed against the baseline, 30/30 |
 | v1 | No D19 floor for chicken (D64; dropping it everywhere lost $73,727, D63) | +$2,134, 27/30 |
-| v2 | Vendor late-delivery hedging, late rates learned from its own orders (D65) | +$50,954, 30/30 |
+| v2 | Lead-time variance buffering, late rates learned from its own orders (D65) | +$50,954, 30/30 |
 
 v2 against the baseline: +$59,599 per seed (95% CI [$56,184, $63,014]). Still open from D40: the weekday forecast blend with smoothing, and uncertainty-scaled safety stock with the 0.70 confidence fallback.
 
