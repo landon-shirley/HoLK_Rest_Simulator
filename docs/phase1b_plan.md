@@ -29,7 +29,7 @@ policy reruns on v2.
 | 4 | Storage capacities calibrated | Dry 14 / walk-in 7 storage days are placeholders accepted for v1 | Real walk-in, freezer and dry space | In if the numbers are easy to get |
 | 5 | Catering (D32, D31) | Large lumpy orders the guest model can't produce | How often, party sizes, menu, lead time, price | Later in 1B, or 1C: new mechanics, and it overlaps item 1 |
 | 6 | Fix the three known issues (Spec, open items) | Metric and validation clean-up before a new version | None | In, first |
-| 7 | Vendor reliability with memory (D13 assumes none) | Real vendors have bad stretches; Lighthouse's lateness hedge would be tested harder | Whether streaks matter in practice | Optional: a fairer test of the H1 edge |
+| 7 | Vendor reliability with memory (D13 assumes none) | Real vendors have bad stretches; Lighthouse's lead-time variance buffer would be tested harder | Whether streaks matter in practice | Optional: a fairer test of the H1 edge |
 | 8 | Demand memory: stockouts lose future guests (D3) | Logged for Phase 3 loyalty work | None now | Out: Phase 3 per the Spec |
 | 9 | Labor and scheduling (D1) | Phase 2 per the Spec | None now | Out |
 

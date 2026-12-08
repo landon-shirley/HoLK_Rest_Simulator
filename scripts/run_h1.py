@@ -173,14 +173,14 @@ def main() -> None:
     if args.benchmark == "v2":
         from simulator.evaluator import paired_summary
         comparisons = [{c["policy"]: c for c in result["comparisons"]} for result in results]
-        weather = [
+        buffering = [
             row[lighthouse.name]["difference"] - row[ablation.name]["difference"]
             for row in comparisons
         ]
         remainder = [row[ablation.name]["difference"] for row in comparisons]
         revenues = [row[lighthouse.name]["baseline_revenue"] for row in comparisons]
         lines += ["", "## Descriptive, not part of H1", ""]
-        for title, differences in (("Weather hedging", weather), ("Policy-controlled remainder", remainder)):
+        for title, differences in (("Lead-time variance buffering", buffering), ("Other policy rules", remainder)):
             part = paired_summary(differences, revenues)
             lines.append(
                 f"- {title}: mean {_money(part['mean_difference'])}; 95% CI "

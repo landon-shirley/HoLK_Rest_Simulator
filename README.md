@@ -30,8 +30,10 @@ from a real restaurant.
   seed face exactly the same year, so their profit difference is the
   policy's effect alone.
 - A run is 395 days: 365 scored days plus a 30-day settlement period.
-- **Late deliveries are weather.** Vendors are sometimes late or miss a day.
-  The policy cannot change that; it can only plan for it. Rates come from
+- **Vendor delivery times are exogenous.** Vendors are sometimes late or miss
+  a day, and neither the manager nor the policy controls when a truck arrives.
+  The policy can only size safety stock and reorder triggers to absorb the
+  delay (lead-time variance buffering). Rates come from
   outside estimates (D76) and are never tuned to make a policy look good or
   credited to one.
 - A policy sees only what a manager would see: sales, the 86'd log, stock on
@@ -86,8 +88,8 @@ Most of the gain is fewer lost sales: lost sales fell by $28,957.70 per seed,
 while waste rose by $1,838.91.
 
 
-About 71% of the gain ($13,252.72 per seed) comes from planning around late
-deliveries, a risk the baseline leaves out by design; the rest ($5,476.99)
+About 71% of the gain ($13,252.72 per seed) comes from lead-time variance
+buffering, sizing stock against vendor delays the baseline leaves out by design; the rest ($5,476.99)
 comes from the policy's other rules. That split is descriptive and is not
 part of the H1 test. H1 assumes every late delivery is logged (D77). Both
 runs used the pinned environment in GitHub Actions at tag `benchmark-v2`
@@ -100,8 +102,8 @@ not evidence for H1.
 
 **Earlier work (Benchmark v1).** An earlier version of the simulator, with a
 different 10-item menu, was benchmarked in a private development repository
-(D66, D67). H1 passed there, with most of the gain coming from planning
-around late deliveries. That world used vendor failure rates about 10 times
+(D66, D67). H1 passed there, with most of the gain coming from lead-time
+variance buffering. That world used vendor failure rates about 10 times
 harsher than the outside estimates adopted for v2 (D76), so v1 is not
 comparable to v2. The v1 reports are kept in `reports/benchmark_v1_*.md` for
 the record; the `benchmark-v1` tag is not in this repository, so v1 cannot
