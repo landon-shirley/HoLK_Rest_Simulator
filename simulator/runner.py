@@ -228,6 +228,12 @@ def run_seed(
             "SELECT * FROM world_vendor_drift ORDER BY world_id, record_sequence",
             (),
         ),
+        "world_vendor_drift_daily": _rows(
+            connection,
+            "SELECT * FROM world_vendor_drift_daily "
+            "ORDER BY world_id, day_number, vendor_id",
+            (),
+        ),
         "world_lesson_records": _rows(
             connection,
             "SELECT * FROM world_lesson_records ORDER BY world_id, day_number, lesson_id",
@@ -261,6 +267,11 @@ def _store(connection: sqlite3.Connection, result: dict[str, Any]) -> None:
         _insert(connection, "policy_metrics_daily", result["policy_metrics_daily"])
         _insert(connection, "seed_results", result["seed_results"])
         _insert(connection, "world_vendor_drift", result["world_vendor_drift"])
+        _insert(
+            connection,
+            "world_vendor_drift_daily",
+            result["world_vendor_drift_daily"],
+        )
         _insert(connection, "world_lesson_records", result["world_lesson_records"])
         _insert(
             connection,

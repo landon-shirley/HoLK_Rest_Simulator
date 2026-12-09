@@ -89,6 +89,19 @@ CREATE TABLE IF NOT EXISTS world_vendor_drift (
     FOREIGN KEY (world_id) REFERENCES simulation_worlds(world_id) ON DELETE CASCADE
 );
 
+CREATE TABLE IF NOT EXISTS world_vendor_drift_daily (
+    world_id TEXT NOT NULL,
+    day_number INTEGER NOT NULL,
+    vendor_id TEXT NOT NULL,
+    stage TEXT NOT NULL,
+    same_day_rate_in_force REAL NOT NULL,
+    next_day_flag TEXT NOT NULL,
+    episode_number INTEGER NOT NULL,
+    is_active_vendor INTEGER NOT NULL CHECK (is_active_vendor IN (0, 1)),
+    PRIMARY KEY (world_id, day_number, vendor_id),
+    FOREIGN KEY (world_id) REFERENCES simulation_worlds(world_id) ON DELETE CASCADE
+);
+
 CREATE TABLE IF NOT EXISTS world_lesson_records (
     lesson_id TEXT PRIMARY KEY,
     world_id TEXT NOT NULL,
@@ -571,6 +584,19 @@ def persist_world(
             )
             """,
             world.vendor_drift,
+        )
+        connection.executemany(
+            """
+            INSERT OR IGNORE INTO world_vendor_drift_daily (
+                world_id, day_number, vendor_id, stage, same_day_rate_in_force,
+                next_day_flag, episode_number, is_active_vendor
+            ) VALUES (
+                :world_id, :day_number, :vendor_id, :stage,
+                :same_day_rate_in_force, :next_day_flag, :episode_number,
+                :is_active_vendor
+            )
+            """,
+            world.vendor_drift_daily,
         )
         connection.executemany(
             """

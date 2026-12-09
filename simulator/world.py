@@ -77,6 +77,7 @@ class World:
     vendor_same_day_late: tuple[dict[str, Any], ...] = ()
     # D86 SM-1 answer-key data. These rows are never included in observations.
     vendor_drift: tuple[dict[str, Any], ...] = ()
+    vendor_drift_daily: tuple[dict[str, Any], ...] = ()
     lesson_records: tuple[dict[str, Any], ...] = ()
     world_mode: str = DRIFT_OFF
 
@@ -615,6 +616,7 @@ def generate_world(
             )
 
     drift_records: tuple[dict[str, Any], ...] = ()
+    drift_daily_records: tuple[dict[str, Any], ...] = ()
     lesson_records: tuple[dict[str, Any], ...] = ()
     if world_mode != DRIFT_OFF:
         engine = VendorDriftEngine(
@@ -654,7 +656,9 @@ def generate_world(
                     is_next_day_miss=bool(is_miss),
                     actual_weather=daily["actual_weather"],
                 )
+            engine.record_daily(day_number, daily["actual_weather"])
         drift_records = tuple(engine.records)
+        drift_daily_records = tuple(engine.daily_records)
         lesson_records = tuple(engine.lesson_records)
 
     if len(daily_rows) != world_config["day_count"]:
@@ -685,6 +689,7 @@ def generate_world(
         staple_recovery=staple_rows,
         vendor_same_day_late=tuple(vendor_same_day_late_rows),
         vendor_drift=drift_records,
+        vendor_drift_daily=drift_daily_records,
         lesson_records=lesson_records,
         world_mode=world_mode,
     )
