@@ -2,7 +2,7 @@
 
 Seasoned Manager track, stage 1 · Drafted 2026-12-07 by Claude for Landon · **Status: approved by Landon 2026-12-08 (all proposals P1-P10 and the pass bar as drafted).** Takes effect once D86 is in Spec.md.
 
-Intended home in the repo: `docs/sm1_preregistration.md`, plus one Spec.md decision row (draft in `spec_d85_draft.md` (recorded as D86, since D85 was used for the lead-time terminology row)).
+Repo home: `sm1-prereg/sm1_preregistration.md`, with Spec.md decision row D86. (Note added 2026-12-09: this was drafted with a planned home in `docs/` and a draft row file `spec_d85_draft.md`. D85 was never the lead-time row; it is marked unused, and the lead-time terminology is D87.)
 
 ---
 
