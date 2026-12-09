@@ -69,6 +69,39 @@ CREATE TABLE IF NOT EXISTS world_vendor_same_day_late (
     FOREIGN KEY (world_id) REFERENCES simulation_worlds(world_id) ON DELETE CASCADE
 );
 
+-- D86 SM-1 answer-key records. Policies never receive or query this table.
+CREATE TABLE IF NOT EXISTS world_vendor_drift (
+    world_id TEXT NOT NULL,
+    record_sequence INTEGER NOT NULL,
+    day_number INTEGER NOT NULL,
+    vendor_id TEXT NOT NULL,
+    event_type TEXT NOT NULL,
+    trigger_type TEXT,
+    from_stage TEXT NOT NULL,
+    to_stage TEXT NOT NULL,
+    rolling_7_count INTEGER NOT NULL,
+    rolling_30_count INTEGER NOT NULL,
+    episode_number INTEGER NOT NULL,
+    active_vendor_id TEXT,
+    threshold REAL NOT NULL,
+    detail TEXT NOT NULL,
+    PRIMARY KEY (world_id, record_sequence),
+    FOREIGN KEY (world_id) REFERENCES simulation_worlds(world_id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS world_lesson_records (
+    lesson_id TEXT PRIMARY KEY,
+    world_id TEXT NOT NULL,
+    day_number INTEGER NOT NULL,
+    vendor_id TEXT NOT NULL,
+    episode_number INTEGER NOT NULL,
+    trigger_type TEXT NOT NULL,
+    stage TEXT NOT NULL,
+    title TEXT NOT NULL,
+    lesson TEXT NOT NULL,
+    FOREIGN KEY (world_id) REFERENCES simulation_worlds(world_id) ON DELETE CASCADE
+);
+
 -- D59: pre-drawn staple recovery (does the kitchen get more right away).
 CREATE TABLE IF NOT EXISTS world_staple_recovery (
     world_id TEXT NOT NULL,
@@ -522,6 +555,34 @@ def persist_world(
             )
             """,
             world.vendor_same_day_late,
+        )
+        connection.executemany(
+            """
+            INSERT OR IGNORE INTO world_vendor_drift (
+                world_id, record_sequence, day_number, vendor_id, event_type,
+                trigger_type, from_stage, to_stage, rolling_7_count,
+                rolling_30_count, episode_number, active_vendor_id, threshold,
+                detail
+            ) VALUES (
+                :world_id, :record_sequence, :day_number, :vendor_id, :event_type,
+                :trigger_type, :from_stage, :to_stage, :rolling_7_count,
+                :rolling_30_count, :episode_number, :active_vendor_id,
+                :threshold, :detail
+            )
+            """,
+            world.vendor_drift,
+        )
+        connection.executemany(
+            """
+            INSERT OR IGNORE INTO world_lesson_records (
+                lesson_id, world_id, day_number, vendor_id, episode_number,
+                trigger_type, stage, title, lesson
+            ) VALUES (
+                :lesson_id, :world_id, :day_number, :vendor_id,
+                :episode_number, :trigger_type, :stage, :title, :lesson
+            )
+            """,
+            world.lesson_records,
         )
         connection.executemany(
             """

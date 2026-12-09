@@ -19,6 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from simulator import load_config
 from simulator.database import _git_code_version
 from simulator.runner import BASELINE, PolicySpec, aa_test, run_many, summarize
+from simulator.vendor_drift import DRIFT_OFF, WORLD_MODES
 
 LABEL = "m6-development"
 AA_POLICY = PolicySpec("baseline_b")
@@ -71,7 +72,9 @@ def run_moors(args, config, seeds):
     started = time.time()
     results = run_many(
         connection, seeds, config, "m6-moors-v2-development",
-        [BASELINE, LIGHTHOUSE_V2, ablation], workers=args.workers,
+        [BASELINE, LIGHTHOUSE_V2, ablation],
+        workers=args.workers,
+        world_mode=args.world_mode,
     )
     elapsed = time.time() - started
     connection.close()
@@ -109,8 +112,15 @@ def main() -> None:
     parser.add_argument("--db")
     parser.add_argument("--report")
     parser.add_argument("--menu-profile", choices=("moors_v2",))
+    parser.add_argument(
+        "--world-mode",
+        choices=WORLD_MODES,
+        default=DRIFT_OFF,
+    )
     args = parser.parse_args()
 
+    if args.world_mode != DRIFT_OFF and args.menu_profile is None:
+        args.menu_profile = "moors_v2"
     config = load_config(menu_profile=args.menu_profile)
     seeds = list(range(args.first, args.first + args.count))
     dev = config["seed_policy"]["development"]
@@ -118,7 +128,6 @@ def main() -> None:
         raise SystemExit(
             f"Seeds must be development seeds {dev['minimum']}-{dev['maximum']}"
         )
-
     if args.menu_profile == "moors_v2":
         run_moors(args, config, seeds)
         return

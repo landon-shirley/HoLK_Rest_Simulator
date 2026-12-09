@@ -18,6 +18,12 @@ from simulator.events import (
     weekday_reference_days,
 )
 from simulator.rng import make_rng
+from simulator.vendor_drift import (
+    DRIFT_OFF,
+    VendorDriftEngine,
+    validate_sm1_seed,
+    validate_world_mode,
+)
 
 
 DAY_NAMES = (
@@ -69,6 +75,10 @@ class World:
     staple_recovery: tuple[dict[str, Any], ...] = ()
     # D76: same-day late flags for v2 vendors; empty for v1 worlds.
     vendor_same_day_late: tuple[dict[str, Any], ...] = ()
+    # D86 SM-1 answer-key data. These rows are never included in observations.
+    vendor_drift: tuple[dict[str, Any], ...] = ()
+    lesson_records: tuple[dict[str, Any], ...] = ()
+    world_mode: str = DRIFT_OFF
 
 
 def _validate_config(config: dict[str, Any]) -> None:
@@ -383,6 +393,8 @@ def generate_world(
     config: dict[str, Any],
     seed_set: str = "development",
     events: tuple[Event, ...] | None = None,
+    *,
+    world_mode: str = DRIFT_OFF,
 ) -> World:
     """Generate the full world.
 
@@ -401,6 +413,14 @@ def generate_world(
             f"{seed_set.capitalize()} seed must be in "
             f"{seed_policy['minimum']}..{seed_policy['maximum']}"
         )
+    validate_world_mode(world_mode)
+    if world_mode != DRIFT_OFF:
+        validate_sm1_seed(seed, seed_set)
+        if not all(
+            "same_day_late_rate" in vendor and "next_day_miss_rate" in vendor
+            for vendor in config["vendors"]
+        ):
+            raise ValueError("SM-1 drift requires D76 v2 vendor failure rates")
 
     world_config = config["world"]
     demand_config = world_config["demand"]
@@ -410,6 +430,8 @@ def generate_world(
     world_id = f"{seed}-{digest}"
     if events:
         world_id = f"{world_id}-events-{events_digest(events)[:16]}"
+    if world_mode != DRIFT_OFF:
+        world_id = f"{world_id}-{world_mode}"
     event_free_covers: list[tuple[int, tuple[tuple[str, float], ...]]] = []
     weather_states = tuple(weather_config["states"])
     weather_probabilities = tuple(
@@ -515,6 +537,7 @@ def generate_world(
 
     vendor_rows: list[dict[str, Any]] = []
     vendor_same_day_late_rows: list[dict[str, Any]] = []
+    vendor_draws: dict[tuple[int, str], tuple[float, float]] = {}
     for vendor in config["vendors"]:
         vendor_id = vendor["vendor_id"]
         lower_fill, upper_fill = vendor["short_fill_fraction"]
@@ -548,7 +571,8 @@ def generate_world(
                 and day_name in delivery_weekdays
                 and day_number not in no_delivery_days
             )
-            is_late = int(late_rng.random() < late_rate)
+            late_draw = float(late_rng.random())
+            is_late = int(late_draw < late_rate)
             if "same_day_late_rate" in vendor:
                 same_day_late_rate = resolve(
                     events,
@@ -559,6 +583,10 @@ def generate_world(
                 same_day_late_draw = make_rng(
                     seed, f"vendor_{vendor_id}_same_day_late_day{day_number}"
                 ).random()
+                vendor_draws[(day_number, vendor_id)] = (
+                    late_draw,
+                    float(same_day_late_draw),
+                )
                 same_day_late = int(
                     delivery_day and not is_late and same_day_late_draw < same_day_late_rate
                 )
@@ -585,6 +613,49 @@ def generate_world(
                     ),
                 }
             )
+
+    drift_records: tuple[dict[str, Any], ...] = ()
+    lesson_records: tuple[dict[str, Any], ...] = ()
+    if world_mode != DRIFT_OFF:
+        engine = VendorDriftEngine(
+            world_id,
+            [vendor["vendor_id"] for vendor in config["vendors"]],
+            world_mode,
+        )
+        vendor_by_key = {
+            (row["day_number"], row["vendor_id"]): row for row in vendor_rows
+        }
+        same_day_by_key = {
+            (row["day_number"], row["vendor_id"]): row
+            for row in vendor_same_day_late_rows
+        }
+        for daily in daily_rows:
+            day_number = daily["day_number"]
+            engine.begin_day(day_number)
+            for vendor in config["vendors"]:
+                vendor_id = vendor["vendor_id"]
+                key = (day_number, vendor_id)
+                late_draw, same_day_late_draw = vendor_draws[key]
+                vendor_row = vendor_by_key[key]
+                is_miss = int(late_draw < engine.next_day_miss_rate)
+                same_day_late = int(
+                    vendor_row["is_delivery_day"]
+                    and not is_miss
+                    and same_day_late_draw
+                    < engine.same_day_rate(vendor_id, daily["actual_weather"])
+                )
+                vendor_row["is_late"] = is_miss
+                same_day_by_key[key]["is_same_day_late"] = same_day_late
+                engine.record_outcomes(
+                    day_number,
+                    vendor_id,
+                    is_delivery_day=bool(vendor_row["is_delivery_day"]),
+                    is_same_day_late=bool(same_day_late),
+                    is_next_day_miss=bool(is_miss),
+                    actual_weather=daily["actual_weather"],
+                )
+        drift_records = tuple(engine.records)
+        lesson_records = tuple(engine.lesson_records)
 
     if len(daily_rows) != world_config["day_count"]:
         raise RuntimeError("World generation produced an unexpected number of days")
@@ -613,6 +684,9 @@ def generate_world(
         ),
         staple_recovery=staple_rows,
         vendor_same_day_late=tuple(vendor_same_day_late_rows),
+        vendor_drift=drift_records,
+        lesson_records=lesson_records,
+        world_mode=world_mode,
     )
 
 

@@ -155,6 +155,7 @@ def run_seed(
     seed_set: str = "development",
     events: Any = None,
     event_impact: Sequence[str] = (),
+    world_mode: str = "drift-off",
 ) -> dict[str, Any]:
     """Run every policy on one seed's world; compare each to policies[0].
 
@@ -164,7 +165,13 @@ def run_seed(
     Returns plain data only (picklable), for writing to the results database.
     """
     started = time.perf_counter() if config.get("menu_profile") == "moors_v2" else None
-    world = generate_world(seed, config, seed_set=seed_set, events=events)
+    world = generate_world(
+        seed,
+        config,
+        seed_set=seed_set,
+        events=events,
+        world_mode=world_mode,
+    )
     connection = sqlite3.connect(":memory:")
     create_schema(connection)
     runs = [
@@ -178,7 +185,13 @@ def run_seed(
     ]
     impacts: list[dict[str, Any]] = []
     if event_impact and world.events:
-        plain = generate_world(seed, config, seed_set=seed_set, events=())
+        plain = generate_world(
+            seed,
+            config,
+            seed_set=seed_set,
+            events=(),
+            world_mode=world_mode,
+        )
         for spec, run in list(zip(policies, runs)):
             if spec.name not in event_impact:
                 continue
@@ -210,6 +223,16 @@ def run_seed(
         "seed_results": _rows(
             connection, "SELECT * FROM seed_results ORDER BY policy_run_id", ()
         ),
+        "world_vendor_drift": _rows(
+            connection,
+            "SELECT * FROM world_vendor_drift ORDER BY world_id, record_sequence",
+            (),
+        ),
+        "world_lesson_records": _rows(
+            connection,
+            "SELECT * FROM world_lesson_records ORDER BY world_id, day_number, lesson_id",
+            (),
+        ),
         "runs": runs,
         "comparisons": comparisons,
         "event_impacts": impacts,
@@ -237,6 +260,8 @@ def _store(connection: sqlite3.Connection, result: dict[str, Any]) -> None:
         _insert(connection, "simulation_runs", result["simulation_runs"])
         _insert(connection, "policy_metrics_daily", result["policy_metrics_daily"])
         _insert(connection, "seed_results", result["seed_results"])
+        _insert(connection, "world_vendor_drift", result["world_vendor_drift"])
+        _insert(connection, "world_lesson_records", result["world_lesson_records"])
         _insert(
             connection,
             "run_metrics",
@@ -261,6 +286,7 @@ def run_many(
     events: Any = None,
     event_impact: Sequence[str] = (),
     workers: int = 1,
+    world_mode: str = "drift-off",
 ) -> list[dict[str, Any]]:
     """Run policies on every seed, store scoring rows, return per-seed results
     in seed order. policies[0] is the reference every other policy is
@@ -275,7 +301,15 @@ def run_many(
     if unknown:
         raise ValueError(f"event_impact names unknown policies {sorted(unknown)}")
     create_schema(connection)
-    args = (config, label, tuple(policies), seed_set, events, tuple(event_impact))
+    args = (
+        config,
+        label,
+        tuple(policies),
+        seed_set,
+        events,
+        tuple(event_impact),
+        world_mode,
+    )
     if workers > 1:
         with ProcessPoolExecutor(max_workers=workers) as pool:
             results = list(pool.map(_run_seed_star, [(seed, *args) for seed in seeds]))
