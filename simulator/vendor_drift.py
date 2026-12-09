@@ -158,7 +158,9 @@ class VendorDriftEngine:
             state["next_day_misses"].append(day_number)
             self._apply_next_day_miss(day_number, vendor_id)
 
-    def record_daily(self, day_number: int, actual_weather: str) -> None:
+    def record_daily(
+        self, day_number: int, same_day_rates_used: dict[str, float]
+    ) -> None:
         for vendor_id in self.vendor_ids:
             state = self.states[vendor_id]
             stage = "done" if state["drift_complete"] else state["stage"]
@@ -168,9 +170,7 @@ class VendorDriftEngine:
                     "day_number": day_number,
                     "vendor_id": vendor_id,
                     "stage": stage,
-                    "same_day_rate_in_force": self.same_day_rate(
-                        vendor_id, actual_weather
-                    ),
+                    "same_day_rate_in_force": same_day_rates_used[vendor_id],
                     "next_day_flag": state["miss_flag"],
                     "episode_number": state["episode_count"],
                     "is_active_vendor": int(self.active_vendor_id == vendor_id),

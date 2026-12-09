@@ -66,6 +66,7 @@ Because "one vendor at a time" links vendors together, the drift pass walks day 
 
 - **SM-1a (primary): no storm rule.** Weather affects demand only, as today.
 - **SM-1c (secondary, descriptive): storms raise lateness and are forgiven.** On bad-weather days every vendor's same-day late rate is doubled (**P8**: 2x, Landon's example). **P9**: every late on a bad-weather day is excused from the drift count, not only the extra ones, because the reason is forgiveness: people excuse lateness when safety is involved. Storm lates still cause shortages; they just don't go on the vendor's record.
+- **P11 (clarified by Landon 2026-12-09, before freeze, after development-seed runs only):** in SM-1c the 2x storm multiplier applies after the 20% ladder cap, so a vendor at 20% is at 40% on bad-weather days. SM-1c is descriptive only.
 
 ## 4. The answer key and lesson records
 
@@ -138,6 +139,7 @@ D13 says the world has "no vendor learning" and "vendor performance has no memor
 7. **P8/P9** Storm variant: 2x late odds on bad-weather days, and all bad-weather lates are excused from the drift count.
 8. **P10** Benchmark seeds 9061-9090.
 9. H-SM1 uses the same 0.5%-of-revenue bar as v1 and v2.
+10. **P11** SM-1c storm doubling applies after the 20% cap (clarified 2026-12-09).
 
 ## 13. Evidence notes
 

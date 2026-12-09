@@ -634,17 +634,21 @@ def generate_world(
         for daily in daily_rows:
             day_number = daily["day_number"]
             engine.begin_day(day_number)
+            same_day_rates_used: dict[str, float] = {}
             for vendor in config["vendors"]:
                 vendor_id = vendor["vendor_id"]
                 key = (day_number, vendor_id)
                 late_draw, same_day_late_draw = vendor_draws[key]
                 vendor_row = vendor_by_key[key]
+                same_day_rate = engine.same_day_rate(
+                    vendor_id, daily["actual_weather"]
+                )
+                same_day_rates_used[vendor_id] = same_day_rate
                 is_miss = int(late_draw < engine.next_day_miss_rate)
                 same_day_late = int(
                     vendor_row["is_delivery_day"]
                     and not is_miss
-                    and same_day_late_draw
-                    < engine.same_day_rate(vendor_id, daily["actual_weather"])
+                    and same_day_late_draw < same_day_rate
                 )
                 vendor_row["is_late"] = is_miss
                 same_day_by_key[key]["is_same_day_late"] = same_day_late
@@ -656,7 +660,7 @@ def generate_world(
                     is_next_day_miss=bool(is_miss),
                     actual_weather=daily["actual_weather"],
                 )
-            engine.record_daily(day_number, daily["actual_weather"])
+            engine.record_daily(day_number, same_day_rates_used)
         drift_records = tuple(engine.records)
         drift_daily_records = tuple(engine.daily_records)
         lesson_records = tuple(engine.lesson_records)

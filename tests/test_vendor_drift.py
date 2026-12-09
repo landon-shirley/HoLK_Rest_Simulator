@@ -147,6 +147,39 @@ def test_stage_changes_reset_same_day_late_count():
     )
 
 
+@pytest.mark.parametrize("world_mode", [SM1A, SM1C])
+def test_daily_rate_is_the_threshold_used_before_yellow_transition(world_mode):
+    engine = VendorDriftEngine("daily-rate", ["VND-01"], world_mode)
+
+    for day_number in (1, 2):
+        engine.begin_day(day_number)
+        rate_used = engine.same_day_rate("VND-01", "average")
+        engine.record_outcomes(
+            day_number,
+            "VND-01",
+            is_delivery_day=True,
+            is_same_day_late=True,
+            is_next_day_miss=False,
+            actual_weather="average",
+        )
+        engine.record_daily(day_number, {"VND-01": rate_used})
+
+    engine.begin_day(3)
+    next_rate = engine.same_day_rate("VND-01", "average")
+    engine.record_daily(3, {"VND-01": next_rate})
+
+    transition_day = engine.daily_records[1]
+    assert transition_day["stage"] == "yellow"
+    assert transition_day["same_day_rate_in_force"] == pytest.approx(0.05)
+    assert engine.daily_records[2]["same_day_rate_in_force"] == pytest.approx(0.075)
+
+    storm = VendorDriftEngine("daily-rate-storm", ["VND-01"], SM1C)
+    storm.begin_day(1)
+    storm_rate = storm.same_day_rate("VND-01", "bad")
+    storm.record_daily(1, {"VND-01": storm_rate})
+    assert storm.daily_records[0]["same_day_rate_in_force"] == pytest.approx(0.10)
+
+
 def test_yellow_same_day_rate_is_capped_at_twenty_percent():
     engine = VendorDriftEngine("rate-cap", ["VND-01"], SM1A)
     for day in (1, 2):
