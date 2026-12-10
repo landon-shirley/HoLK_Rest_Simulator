@@ -33,6 +33,12 @@ REPORT = ROOT / "reports" / "benchmark_v1_h1.md"
 DB = ROOT / "results" / "benchmark_v1_h1.sqlite"
 
 
+def _report_title(benchmark: str) -> str:
+    if benchmark == "sm1":
+        return "# H-SM1 on the SM-1 benchmark (D86)"
+    return f"# H1 on Benchmark {benchmark} (D4, D6)"
+
+
 def _money(value: float) -> str:
     return f"${value:,.2f}"
 
@@ -125,7 +131,7 @@ def main() -> None:
         if c["policy"] == lighthouse.name
     )
     lines = [
-        f"# H1 on Benchmark {args.benchmark} (D4, D6)",
+        _report_title(args.benchmark),
         "",
         f"- Benchmark: {benchmark['version']} (tag {tag}, commit {frozen_commit}); "
         "simulator/ and config/ match the tag",

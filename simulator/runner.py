@@ -84,6 +84,7 @@ def _run_one(
     spec: PolicySpec,
     selected_benchmark: str | None = None,
 ) -> dict[str, Any]:
+    started = time.perf_counter()
     run_simulation(
         connection,
         world,
@@ -93,7 +94,12 @@ def _run_one(
         selected_benchmark=selected_benchmark,
     )
     metrics = evaluate_run(connection, run_id, config)
-    return {"run_id": run_id, "policy": spec.name, "metrics": metrics}
+    return {
+        "run_id": run_id,
+        "policy": spec.name,
+        "metrics": metrics,
+        "elapsed_seconds": time.perf_counter() - started,
+    }
 
 
 def _event_window_impacts(
