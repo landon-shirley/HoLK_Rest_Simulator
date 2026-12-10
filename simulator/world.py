@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 from typing import Any
 
-from simulator.config import config_hash
+from simulator.config import config_hash, validate_benchmark_seed
 from simulator.events import (
     DEFAULT_EVENTS_DIR,
     Event,
@@ -396,6 +396,7 @@ def generate_world(
     events: tuple[Event, ...] | None = None,
     *,
     world_mode: str = DRIFT_OFF,
+    selected_benchmark: str | None = None,
 ) -> World:
     """Generate the full world.
 
@@ -415,8 +416,15 @@ def generate_world(
             f"{seed_policy['minimum']}..{seed_policy['maximum']}"
         )
     validate_world_mode(world_mode)
+    if seed_set == "benchmark" and selected_benchmark is not None:
+        validate_benchmark_seed(seed, config, selected_benchmark)
     if world_mode != DRIFT_OFF:
-        validate_sm1_seed(seed, seed_set)
+        benchmark_seeds = (
+            config["benchmark_sm1"]["seeds"]
+            if seed_set == "benchmark"
+            else None
+        )
+        validate_sm1_seed(seed, seed_set, benchmark_seeds)
         if not all(
             "same_day_late_rate" in vendor and "next_day_miss_rate" in vendor
             for vendor in config["vendors"]

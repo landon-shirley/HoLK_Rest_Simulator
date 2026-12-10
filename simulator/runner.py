@@ -82,8 +82,16 @@ def _run_one(
     config: dict[str, Any],
     run_id: str,
     spec: PolicySpec,
+    selected_benchmark: str | None = None,
 ) -> dict[str, Any]:
-    run_simulation(connection, world, config, run_id, spec.build(config))
+    run_simulation(
+        connection,
+        world,
+        config,
+        run_id,
+        spec.build(config),
+        selected_benchmark=selected_benchmark,
+    )
     metrics = evaluate_run(connection, run_id, config)
     return {"run_id": run_id, "policy": spec.name, "metrics": metrics}
 
@@ -156,6 +164,7 @@ def run_seed(
     events: Any = None,
     event_impact: Sequence[str] = (),
     world_mode: str = "drift-off",
+    selected_benchmark: str | None = None,
 ) -> dict[str, Any]:
     """Run every policy on one seed's world; compare each to policies[0].
 
@@ -171,11 +180,19 @@ def run_seed(
         seed_set=seed_set,
         events=events,
         world_mode=world_mode,
+        selected_benchmark=selected_benchmark,
     )
     connection = sqlite3.connect(":memory:")
     create_schema(connection)
     runs = [
-        _run_one(connection, world, config, f"{label}-{seed}-{spec.name}", spec)
+        _run_one(
+            connection,
+            world,
+            config,
+            f"{label}-{seed}-{spec.name}",
+            spec,
+            selected_benchmark,
+        )
         for spec in policies
     ]
     reference = runs[0]["run_id"]
@@ -191,12 +208,18 @@ def run_seed(
             seed_set=seed_set,
             events=(),
             world_mode=world_mode,
+            selected_benchmark=selected_benchmark,
         )
         for spec, run in list(zip(policies, runs)):
             if spec.name not in event_impact:
                 continue
             plain_run = _run_one(
-                connection, plain, config, f"{label}-{seed}-{spec.name}-noevents", spec
+                connection,
+                plain,
+                config,
+                f"{label}-{seed}-{spec.name}-noevents",
+                spec,
+                selected_benchmark,
             )
             runs.append(plain_run)
             impacts.extend(
@@ -298,6 +321,7 @@ def run_many(
     event_impact: Sequence[str] = (),
     workers: int = 1,
     world_mode: str = "drift-off",
+    selected_benchmark: str | None = None,
 ) -> list[dict[str, Any]]:
     """Run policies on every seed, store scoring rows, return per-seed results
     in seed order. policies[0] is the reference every other policy is
@@ -320,6 +344,7 @@ def run_many(
         events,
         tuple(event_impact),
         world_mode,
+        selected_benchmark,
     )
     if workers > 1:
         with ProcessPoolExecutor(max_workers=workers) as pool:

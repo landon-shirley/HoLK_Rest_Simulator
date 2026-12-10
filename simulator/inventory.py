@@ -9,6 +9,7 @@ from collections import defaultdict
 from datetime import date, timedelta
 from typing import Any, Sequence
 
+from simulator.config import validate_benchmark_seed
 from simulator.database import persist_world
 from simulator.events import disabled_items, resolve
 from simulator.policy import OrderLine, Policy, PullLine
@@ -1745,6 +1746,7 @@ def run_simulation(
     run_id: str,
     policy: Policy,
     settlement_policy: Policy | None = None,
+    selected_benchmark: str | None = None,
 ) -> dict[str, float | str]:
     """Run one policy against a pre-generated world and persist its M2 results."""
     if not run_id:
@@ -1760,14 +1762,9 @@ def run_simulation(
     policy_name = getattr(policy, "name", policy.__class__.__name__)
     benchmark_version = None
     if world.seed_set == "benchmark":
-        # D66: only the frozen Benchmark30_v1 seeds run, and each run records
-        # the benchmark version it belongs to.
-        benchmark_key = "benchmark_v2" if config.get("menu_profile") == "moors_v2" else "benchmark_v1"
-        frozen = config.get(benchmark_key)
-        if not frozen or world.seed not in frozen["seeds"]:
-            raise ValueError(
-                f"Benchmark seed {world.seed} is not in the frozen Benchmark30_{benchmark_key[-2:]} set"
-            )
+        _, frozen = validate_benchmark_seed(
+            world.seed, config, selected_benchmark
+        )
         benchmark_version = frozen["version"]
     persist_world(
         connection, world, run_id, policy=policy_name, benchmark_version=benchmark_version

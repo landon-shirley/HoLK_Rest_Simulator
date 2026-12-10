@@ -57,16 +57,18 @@ def _frozen_code_matches(tag: str = TAG) -> str:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--benchmark", choices=("v1", "v2"), default="v1")
+    parser.add_argument("--benchmark", choices=("v1", "v2", "sm1"), default="v1")
     parser.add_argument("--workers", type=int, default=1)
     parser.add_argument("--db")
     parser.add_argument("--report")
     args = parser.parse_args()
 
-    tag = f"benchmark-{args.benchmark}"
+    tag = "sm1-v1" if args.benchmark == "sm1" else f"benchmark-{args.benchmark}"
     label = f"{tag}-aa"
     frozen_commit = _frozen_code_matches(tag)
-    config = load_config(menu_profile="moors_v2" if args.benchmark == "v2" else None)
+    config = load_config(
+        menu_profile="moors_v2" if args.benchmark in ("v2", "sm1") else None
+    )
     benchmark = config[f"benchmark_{args.benchmark}"]
     seeds = list(benchmark["seeds"])
 
@@ -84,6 +86,8 @@ def main() -> None:
         [BASELINE, AA_POLICY, VARIANT],
         seed_set="benchmark",
         workers=args.workers,
+        world_mode="sm1a" if args.benchmark == "sm1" else "drift-off",
+        selected_benchmark=args.benchmark,
     )
     elapsed = time.time() - started
     aa = summarize(connection, results, label, AA_POLICY.name, seed_set="benchmark")
