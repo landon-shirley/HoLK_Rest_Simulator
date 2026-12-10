@@ -28,14 +28,23 @@ def validate_world_mode(world_mode: str) -> str:
     return world_mode
 
 
-def validate_sm1_seed(seed: int, seed_set: str) -> None:
-    if seed_set != "development":
-        raise ValueError("SM-1 world modes are development-only")
-    if seed not in SM1_DEVELOPMENT_SEEDS:
-        raise ValueError(
-            f"SM-1 development seed {seed} is not in "
-            f"{SM1_DEVELOPMENT_SEEDS[0]}-{SM1_DEVELOPMENT_SEEDS[-1]}"
-        )
+def validate_sm1_seed(
+    seed: int, seed_set: str, benchmark_seeds: list[int] | tuple[int, ...] | None = None
+) -> None:
+    if seed_set == "development":
+        if seed not in SM1_DEVELOPMENT_SEEDS:
+            raise ValueError(
+                f"SM-1 development seed {seed} is not in "
+                f"{SM1_DEVELOPMENT_SEEDS[0]}-{SM1_DEVELOPMENT_SEEDS[-1]}"
+            )
+        return
+    if seed_set == "benchmark":
+        if benchmark_seeds is None:
+            raise ValueError("SM-1 benchmark seeds require the benchmark_sm1 set")
+        if seed not in benchmark_seeds:
+            raise ValueError(f"SM-1 benchmark seed {seed} is not in benchmark_sm1")
+        return
+    raise ValueError(f"SM-1 world modes do not accept seed set {seed_set!r}")
 
 
 class VendorDriftEngine:

@@ -55,16 +55,16 @@ def _frozen_commit(tag: str = TAG) -> str:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--benchmark", choices=("v1", "v2"), default="v1")
+    parser.add_argument("--benchmark", choices=("v1", "v2", "sm1"), default="v1")
     parser.add_argument("--workers", type=int, default=1)
     args = parser.parse_args()
 
-    tag = f"benchmark-{args.benchmark}"
+    tag = "sm1-v1" if args.benchmark == "sm1" else f"benchmark-{args.benchmark}"
     label = f"{tag}-h1"
     report = ROOT / "reports" / f"benchmark_{args.benchmark}_h1.md"
     aa_report = ROOT / "reports" / f"benchmark_{args.benchmark}_aa.md"
     db = ROOT / "results" / f"benchmark_{args.benchmark}_h1.sqlite"
-    if args.benchmark == "v2":
+    if args.benchmark in ("v2", "sm1"):
         frozen_commit = _frozen_commit(tag)
     if report.exists():
         raise SystemExit(f"{report.name} exists: H1 runs once (D9)")
@@ -73,7 +73,9 @@ def main() -> None:
     if args.benchmark == "v1":
         frozen_commit = _frozen_commit(tag)
 
-    config = load_config(menu_profile="moors_v2" if args.benchmark == "v2" else None)
+    config = load_config(
+        menu_profile="moors_v2" if args.benchmark in ("v2", "sm1") else None
+    )
     benchmark = config[f"benchmark_{args.benchmark}"]
     seeds = list(benchmark["seeds"])
     version = config["lighthouse"]["version"]
@@ -87,7 +89,7 @@ def main() -> None:
         factory="simulator.lighthouse:LighthousePolicy",
         settings={"late_hedge": False},
     )
-    if args.benchmark == "v2":
+    if args.benchmark in ("v2", "sm1"):
         policies.append(ablation)
     db.parent.mkdir(parents=True, exist_ok=True)
     if db.exists():
@@ -97,6 +99,8 @@ def main() -> None:
     results = run_many(
         connection, seeds, config, label, policies,
         seed_set="benchmark", workers=args.workers,
+        world_mode="sm1a" if args.benchmark == "sm1" else "drift-off",
+        selected_benchmark=args.benchmark,
     )
     elapsed = time.time() - started
     summary = summarize(connection, results, label, lighthouse.name, seed_set="benchmark")
@@ -170,7 +174,7 @@ def main() -> None:
         lines.append(
             f"| {result['seed']} | {_money(c['baseline_profit'])} | {_money(c['difference'])} |"
         )
-    if args.benchmark == "v2":
+    if args.benchmark in ("v2", "sm1"):
         from simulator.evaluator import paired_summary
         comparisons = [{c["policy"]: c for c in result["comparisons"]} for result in results]
         buffering = [

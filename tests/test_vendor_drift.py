@@ -85,8 +85,11 @@ def test_sm1_selector_accepts_only_its_development_range():
     for seed in (1000, 1031):
         with pytest.raises(ValueError, match="SM-1 development seed"):
             validate_sm1_seed(seed, "development")
-    with pytest.raises(ValueError, match="development-only"):
+    validate_sm1_seed(1001, "benchmark", [1001])
+    with pytest.raises(ValueError, match="benchmark_sm1"):
         validate_sm1_seed(1001, "benchmark")
+    with pytest.raises(ValueError, match="not in benchmark_sm1"):
+        validate_sm1_seed(1002, "benchmark", [1001])
 
 
 def test_stage_changes_reset_same_day_late_count():
