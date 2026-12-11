@@ -84,6 +84,7 @@ def _run_one(
     spec: PolicySpec,
     selected_benchmark: str | None = None,
 ) -> dict[str, Any]:
+    started = time.perf_counter()
     run_simulation(
         connection,
         world,
@@ -93,7 +94,12 @@ def _run_one(
         selected_benchmark=selected_benchmark,
     )
     metrics = evaluate_run(connection, run_id, config)
-    return {"run_id": run_id, "policy": spec.name, "metrics": metrics}
+    return {
+        "run_id": run_id,
+        "policy": spec.name,
+        "metrics": metrics,
+        "elapsed_seconds": time.perf_counter() - started,
+    }
 
 
 def _event_window_impacts(
@@ -165,6 +171,7 @@ def run_seed(
     event_impact: Sequence[str] = (),
     world_mode: str = "drift-off",
     selected_benchmark: str | None = None,
+    keep_item_rows: bool = False,
 ) -> dict[str, Any]:
     """Run every policy on one seed's world; compare each to policies[0].
 
@@ -266,6 +273,35 @@ def run_seed(
         "comparisons": comparisons,
         "event_impacts": impacts,
     }
+    if keep_item_rows:
+        result.update(
+            {
+                "item_stockouts": _rows(
+                    connection,
+                    f"SELECT * FROM item_stockouts WHERE run_id IN ({placeholders}) "
+                    "ORDER BY run_id, day_number, daypart, item_id",
+                    run_ids,
+                ),
+                "substitutions": _rows(
+                    connection,
+                    f"SELECT * FROM substitutions WHERE run_id IN ({placeholders}) "
+                    "ORDER BY run_id, day_number, daypart, guest_index",
+                    run_ids,
+                ),
+                "waste_log": _rows(
+                    connection,
+                    f"SELECT * FROM waste_log WHERE run_id IN ({placeholders}) "
+                    "ORDER BY run_id, day_number, ingredient_id",
+                    run_ids,
+                ),
+                "purchase_orders": _rows(
+                    connection,
+                    f"SELECT * FROM purchase_orders WHERE run_id IN ({placeholders}) "
+                    "ORDER BY run_id, placed_day, order_line_id",
+                    run_ids,
+                ),
+            }
+        )
     connection.close()
     if started is not None:
         result["elapsed_seconds"] = time.perf_counter() - started
@@ -288,6 +324,10 @@ def _store(connection: sqlite3.Connection, result: dict[str, Any]) -> None:
         _insert(connection, "simulation_worlds", result["worlds"])
         _insert(connection, "simulation_runs", result["simulation_runs"])
         _insert(connection, "policy_metrics_daily", result["policy_metrics_daily"])
+        _insert(connection, "item_stockouts", result.get("item_stockouts", []))
+        _insert(connection, "substitutions", result.get("substitutions", []))
+        _insert(connection, "waste_log", result.get("waste_log", []))
+        _insert(connection, "purchase_orders", result.get("purchase_orders", []))
         _insert(connection, "seed_results", result["seed_results"])
         _insert(connection, "world_vendor_drift", result["world_vendor_drift"])
         _insert(
@@ -322,6 +362,7 @@ def run_many(
     workers: int = 1,
     world_mode: str = "drift-off",
     selected_benchmark: str | None = None,
+    keep_item_rows: bool = False,
 ) -> list[dict[str, Any]]:
     """Run policies on every seed, store scoring rows, return per-seed results
     in seed order. policies[0] is the reference every other policy is
@@ -345,6 +386,7 @@ def run_many(
         tuple(event_impact),
         world_mode,
         selected_benchmark,
+        keep_item_rows,
     )
     if workers > 1:
         with ProcessPoolExecutor(max_workers=workers) as pool:

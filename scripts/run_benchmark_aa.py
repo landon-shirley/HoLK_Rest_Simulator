@@ -88,6 +88,7 @@ def main() -> None:
         workers=args.workers,
         world_mode="sm1a" if args.benchmark == "sm1" else "drift-off",
         selected_benchmark=args.benchmark,
+        keep_item_rows=False,
     )
     elapsed = time.time() - started
     aa = summarize(connection, results, label, AA_POLICY.name, seed_set="benchmark")
