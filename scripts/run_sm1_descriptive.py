@@ -16,7 +16,7 @@ sys.path.insert(0, str(ROOT))
 
 from simulator import load_config
 from simulator.database import _git_code_version, create_schema
-from simulator.evaluator import paired_summary
+from simulator.evaluator import LOST_OUTCOMES, paired_summary
 from simulator.lighthouse import LighthousePolicy
 from simulator.runner import BASELINE, PolicySpec, run_many
 from simulator.vendor_drift import DRIFT_OFF, SM1A, SM1C
@@ -221,6 +221,134 @@ def item_episode_summary(
     }
 
 
+def _item_vendor_map(config: dict[str, Any]) -> dict[str, set[str]]:
+    ingredients = config["inventory"]["ingredients"]
+    result: dict[str, set[str]] = defaultdict(set)
+    for item_id, recipe in config["inventory"]["recipes"].items():
+        for ingredient_id in recipe:
+            result[item_id].add(ingredients[ingredient_id]["vendor_id"])
+    return dict(result)
+
+
+def operational_episode_details(
+    connection: sqlite3.Connection,
+    config: dict[str, Any],
+) -> list[dict[str, Any]]:
+    item_vendors = _item_vendor_map(config)
+    ingredients = config["inventory"]["ingredients"]
+    prices = {item_id: float(item["price"]) for item_id, item in config["menu_items"].items()}
+    details: list[dict[str, Any]] = []
+    for seed, arm, item_id, day in connection.execute(
+        """
+        SELECT r.seed, r.policy, s.item_id, s.day_number
+        FROM simulation_runs r
+        JOIN item_stockouts s USING (run_id)
+        WHERE r.policy IN ('baseline', 'lighthouse_v2')
+          AND r.world_id LIKE '%-sm1a'
+        ORDER BY r.seed, r.policy, s.day_number, s.item_id
+        """
+    ):
+        for vendor_id in item_vendors.get(item_id, set()):
+            details.append(
+                {
+                    "seed": int(seed),
+                    "arm": arm,
+                    "vendor_id": vendor_id,
+                    "day_number": int(day),
+                    "stockouts": 1.0,
+                }
+            )
+    lost_marks = ",".join("?" for _ in LOST_OUTCOMES)
+    for seed, arm, item_id, day, outcome in connection.execute(
+        f"""
+        SELECT r.seed, r.policy, s.original_item, s.day_number, s.outcome
+        FROM simulation_runs r
+        JOIN substitutions s USING (run_id)
+        WHERE r.policy IN ('baseline', 'lighthouse_v2')
+          AND r.world_id LIKE '%-sm1a'
+          AND s.outcome IN ({lost_marks})
+        ORDER BY r.seed, r.policy, s.day_number, s.original_item
+        """,
+        LOST_OUTCOMES,
+    ):
+        for vendor_id in item_vendors.get(item_id, set()):
+            details.append(
+                {
+                    "seed": int(seed),
+                    "arm": arm,
+                    "vendor_id": vendor_id,
+                    "day_number": int(day),
+                    "lost_sales": prices.get(item_id, 0.0),
+                }
+            )
+    for seed, arm, ingredient_id, day, cost in connection.execute(
+        """
+        SELECT r.seed, r.policy, w.ingredient_id, w.day_number, w.cost
+        FROM simulation_runs r
+        JOIN waste_log w USING (run_id)
+        WHERE r.policy IN ('baseline', 'lighthouse_v2')
+          AND r.world_id LIKE '%-sm1a'
+        ORDER BY r.seed, r.policy, w.day_number, w.ingredient_id
+        """
+    ):
+        vendor_id = ingredients[ingredient_id]["vendor_id"]
+        details.append(
+            {
+                "seed": int(seed),
+                "arm": arm,
+                "vendor_id": vendor_id,
+                "day_number": int(day),
+                "waste": float(cost),
+            }
+        )
+    return details
+
+
+def _arm_episode_rows(
+    details: Sequence[dict[str, Any]],
+    episodes: Sequence[dict[str, Any]],
+) -> dict[str, dict[str, dict[str, float]]]:
+    result = {}
+    for vendor_id in sorted({episode["vendor_id"] for episode in episodes}):
+        vendor_episodes = [
+            episode for episode in episodes if episode["vendor_id"] == vendor_id
+        ]
+        vendor_details = [
+            row for row in details if row["vendor_id"] == vendor_id
+        ]
+        summary = item_episode_summary(vendor_details, vendor_episodes)
+        for arm in POLICY_NAMES:
+            values = summary.get(
+                arm,
+                {
+                    "inside": {"stockouts": 0.0, "lost_sales": 0.0, "waste": 0.0},
+                    "outside": {"stockouts": 0.0, "lost_sales": 0.0, "waste": 0.0},
+                },
+            )
+            result.setdefault(vendor_id, {})[arm] = values
+    return result
+
+
+def lesson_followup(
+    details: Sequence[dict[str, Any]],
+    episode: dict[str, Any],
+) -> dict[str, dict[str, float]]:
+    result = {
+        arm: {"stockouts": 0.0, "waste": 0.0}
+        for arm in POLICY_NAMES
+    }
+    for row in details:
+        if (
+            row["seed"] != episode["seed"]
+            or row["vendor_id"] != episode["vendor_id"]
+            or not episode["start_day"] <= row["day_number"] <= episode["end_day"]
+        ):
+            continue
+        result[row["arm"]]["stockouts"] += float(row.get("stockouts", 0.0))
+        result[row["arm"]]["waste"] += float(row.get("waste", 0.0))
+    return result
+
+
 def _copy_h1_runs(destination: sqlite3.Connection, source_path: Path) -> None:
     source = sqlite3.connect(source_path)
     tables = (
@@ -231,6 +359,10 @@ def _copy_h1_runs(destination: sqlite3.Connection, source_path: Path) -> None:
         "world_vendor_drift",
         "world_vendor_drift_daily",
         "world_lesson_records",
+        "item_stockouts",
+        "substitutions",
+        "waste_log",
+        "purchase_orders",
     )
     try:
         with destination:
@@ -404,7 +536,12 @@ def _episodes(worlds: dict[int, Any]) -> list[dict[str, Any]]:
     return result
 
 
-def observed_late_types(world: Any, vendor_id: str, day_number: int) -> dict:
+def observed_late_types(
+    world: Any,
+    vendor_id: str,
+    day_number: int,
+    ordered_delivery_days: Iterable[int],
+) -> dict:
     same_day = {
         row["day_number"]: bool(row["is_same_day_late"])
         for row in world.vendor_same_day_late
@@ -416,6 +553,7 @@ def observed_late_types(world: Any, vendor_id: str, day_number: int) -> dict:
             row["vendor_id"] != vendor_id
             or not row["is_delivery_day"]
             or row["day_number"] > day_number
+            or row["day_number"] not in ordered_delivery_days
         ):
             continue
         if row["is_late"]:
@@ -444,10 +582,23 @@ def offline_estimate(
 
 
 def estimator_checkpoints(
-    config: dict[str, Any], worlds: dict[int, Any]
+    connection: sqlite3.Connection,
+    config: dict[str, Any],
+    worlds: dict[int, Any],
 ) -> tuple[list[dict[str, Any]], list[str]]:
     checkpoints = []
     assumptions = []
+    ordered: dict[tuple[int, str], set[int]] = defaultdict(set)
+    for seed, vendor_id, planned_day in connection.execute(
+        """
+        SELECT r.seed, p.vendor_id, p.planned_delivery_day
+        FROM simulation_runs r
+        JOIN purchase_orders p USING (run_id)
+        WHERE r.policy = 'lighthouse_v2'
+          AND r.world_id LIKE '%-sm1a'
+        """
+    ):
+        ordered[(int(seed), vendor_id)].add(int(planned_day))
     for episode in _episodes(worlds):
         world = worlds[episode["seed"]]
         vendor_id = episode["vendor_id"]
@@ -461,11 +612,8 @@ def estimator_checkpoints(
             for row in world.vendor_drift_daily
             if row["vendor_id"] == vendor_id
         }
-        first_observation = min(
-            row["day_number"]
-            for row in world.vendor_daily
-            if row["vendor_id"] == vendor_id and row["is_delivery_day"]
-        )
+        ordered_days = ordered[(episode["seed"], vendor_id)]
+        first_observation = min(ordered_days) if ordered_days else None
         for label, day in zip(("trigger", "hold_end", "plus_30"), days):
             if day > len(world.daily):
                 assumptions.append(
@@ -474,7 +622,7 @@ def estimator_checkpoints(
                     f"is past day {len(world.daily)}; listed as unavailable"
                 )
                 estimate = true_rate = None
-            elif day < first_observation:
+            elif first_observation is None or day < first_observation:
                 assumptions.append(
                     f"seed {episode['seed']} {vendor_id} episode "
                     f"{episode['episode_number']} {label} checkpoint is before "
@@ -482,7 +630,9 @@ def estimator_checkpoints(
                 )
                 estimate = true_rate = None
             else:
-                observations = observed_late_types(world, vendor_id, day)
+                observations = observed_late_types(
+                    world, vendor_id, day, ordered_days
+                )
                 estimate = offline_estimate(
                     config, observations, vendor_id, day
                 )
@@ -638,8 +788,12 @@ def build_report(
     metrics = _policy_metrics(connection)
     sm1a_vs_flat = answer_key_summary(worlds, SM1A, DRIFT_OFF)
     storm_vs_drift = answer_key_summary(worlds, SM1C, SM1A)
-    checkpoints, assumptions = estimator_checkpoints(config, worlds[SM1A])
+    checkpoints, assumptions = estimator_checkpoints(
+        connection, config, worlds[SM1A]
+    )
     episodes = _episodes(worlds[SM1A])
+    episode_details = operational_episode_details(connection, config)
+    episode_rows = _arm_episode_rows(episode_details, episodes)
     seeds = sorted(worlds[SM1A])
     lines = [
         title,
@@ -666,19 +820,23 @@ def build_report(
             "",
             "## 3c. During-episode results",
             "",
-            "Unavailable: the aggregate benchmark database does not retain "
-            "per-item/per-day stockouts or lost sales. No simulator schema or "
-            "policy behaviour was changed.",
+            "Plain totals for drifting-vendor items; no paired confidence interval.",
             "",
-            "Episodes requiring detail:",
+            "| Vendor | Arm | Stockouts inside | Lost sales inside | "
+            "Stockouts outside | Lost sales outside |",
+            "| --- | --- | ---: | ---: | ---: | ---: |",
         ]
     )
-    lines.extend(
-        f"- Seed {episode['seed']}, {episode['vendor_id']}, episode "
-        f"{episode['episode_number']}: days {episode['start_day']}-{episode['end_day']} "
-        "(orange/red hold; item-vendor metrics unavailable)."
-        for episode in episodes
-    )
+    for vendor_id, arms in episode_rows.items():
+        for arm in POLICY_NAMES:
+            values = arms[arm]
+            lines.append(
+                f"| {vendor_id} | {arm} | "
+                f"{values['inside']['stockouts']:.1f} | "
+                f"{_money(values['inside']['lost_sales'])} | "
+                f"{values['outside']['stockouts']:.1f} | "
+                f"{_money(values['outside']['lost_sales'])} |"
+            )
     lines.extend(
         [
             "",
@@ -729,8 +887,7 @@ def build_report(
             "",
             "## 3f. Lesson-record follow-up",
             "",
-            "Unavailable per lesson: the aggregate benchmark database does not "
-            "retain per-item/per-day stockouts or per-ingredient/per-day waste. "
+            "Plain totals during each orange/red episode; no paired confidence interval. "
             f"Lesson records present: {sum(len(worlds[SM1A][seed].lesson_records) for seed in seeds)}.",
             "",
             "Per lesson:",
@@ -738,10 +895,23 @@ def build_report(
     )
     for seed in seeds:
         for lesson in worlds[SM1A][seed].lesson_records:
+            episode = next(
+                row
+                for row in episodes
+                if row["seed"] == seed
+                and row["vendor_id"] == lesson["vendor_id"]
+                and row["episode_number"] == lesson["episode_number"]
+            )
+            followup = lesson_followup(episode_details, episode)
+            values = "; ".join(
+                f"{arm} stockouts {followup[arm]['stockouts']:.1f}, "
+                f"waste {_money(followup[arm]['waste'])}"
+                for arm in POLICY_NAMES
+            )
             lines.append(
                 f"- Seed {seed}, {lesson['vendor_id']}, episode "
-                f"{lesson['episode_number']}: stockouts unavailable; waste unavailable; "
-                f"{lesson['title']}."
+                f"{lesson['episode_number']}, days {episode['start_day']}-"
+                f"{episode['end_day']}: {values}; {lesson['title']}."
             )
     lines.extend(
         [
@@ -765,18 +935,13 @@ def build_report(
     else:
         lines.append("- No episode checkpoint fell outside day 395 or before the first observation.")
     lines.append(
-        "- Offline estimation treats every scheduled delivery outcome through "
-        "the checkpoint day as observed."
+        "- Lighthouse observes only delivery days on which it placed an order. "
+        "An outcome for planned day d is finalized at the start of day d+1; "
+        "therefore an end-of-day-d reconstruction uses ordered planned days "
+        "through d, while a policy read on day d sees outcomes through d-1."
     )
-    lines.extend(["", "## Deviations", ""])
     lines.extend(
-        [
-            "- 3c and 3f cannot be populated from the retained aggregate data. "
-            "The smallest future change is to persist `item_stockouts`, "
-            "`substitutions` (for lost sales), and `waste_log` in `run_many`'s "
-            "aggregate database, retaining item/ingredient IDs and day numbers.",
-            "- Milestone-3 reporting did not alter the simulator schema or policy behaviour.",
-        ]
+        ["", "## Deviations", "", "- None. No policy or world behavior changed."]
     )
     return "\n".join(lines) + "\n"
 

@@ -1,4 +1,5 @@
 import sqlite3
+from copy import deepcopy
 from types import SimpleNamespace
 
 import pytest
@@ -7,6 +8,7 @@ from scripts import run_h1, run_sm1_descriptive
 from simulator import create_schema, load_config
 from simulator.inventory import run_simulation
 from simulator.lighthouse import LighthousePolicy
+from simulator.runner import BASELINE, PolicySpec, _store, run_seed
 from simulator.world import generate_world
 
 
@@ -219,12 +221,36 @@ def test_offline_estimator_matches_policy_internal_estimate_on_dev_seed():
     policy = RecordingLighthouse(config)
     run_simulation(connection, world, config, "offline-estimator", policy)
     assert policy.internal_reads
+    orders = connection.execute(
+        """
+        SELECT vendor_id, planned_delivery_day
+        FROM purchase_orders
+        WHERE run_id = 'offline-estimator'
+        """
+    ).fetchall()
+    ordered_by_vendor = {}
+    for vendor_id, planned_day in orders:
+        ordered_by_vendor.setdefault(vendor_id, set()).add(planned_day)
     for (day, vendor_id), internal in policy.internal_reads.items():
+        reconstructed = run_sm1_descriptive.observed_late_types(
+            world,
+            vendor_id,
+            day - 1,
+            ordered_by_vendor.get(vendor_id, ()),
+        )
+        policy_snapshot = {
+            key: value
+            for key, value in policy.observation_snapshots[
+                (day, vendor_id)
+            ].items()
+            if key[0] == vendor_id
+        }
+        assert reconstructed == policy_snapshot
         offline = run_sm1_descriptive.offline_estimate(
             config,
-            policy.observation_snapshots[(day, vendor_id)],
+            reconstructed,
             vendor_id,
-            day,
+            day - 1,
         )
         assert offline == pytest.approx(internal)
     connection.close()
@@ -234,6 +260,55 @@ def test_sm1_h1_uses_specific_title():
     assert run_h1._report_title("sm1") == "# H-SM1 on the SM-1 benchmark (D86)"
     assert run_h1._report_title("v1") == "# H1 on Benchmark v1 (D4, D6)"
     assert run_h1._report_title("v2") == "# H1 on Benchmark v2 (D4, D6)"
+
+
+def test_operational_storage_does_not_change_scoring_tables():
+    config = load_config(menu_profile="moors_v2")
+    config["world"]["day_count"] = 8
+    config["world"]["policy_days"] = 7
+    policies = [
+        BASELINE,
+        PolicySpec(
+            "lighthouse_v2",
+            factory="simulator.lighthouse:LighthousePolicy",
+        ),
+    ]
+    result = run_seed(
+        1001,
+        config,
+        "storage-check",
+        policies,
+        events=(),
+        world_mode="sm1a",
+    )
+    stored = sqlite3.connect(":memory:")
+    without_storage = sqlite3.connect(":memory:")
+    create_schema(stored)
+    create_schema(without_storage)
+    _store(stored, result)
+    stripped = deepcopy(result)
+    for table in (
+        "item_stockouts",
+        "substitutions",
+        "waste_log",
+        "purchase_orders",
+    ):
+        stripped[table] = []
+    _store(without_storage, stripped)
+    queries = (
+        "SELECT * FROM simulation_runs ORDER BY run_id",
+        "SELECT * FROM policy_metrics_daily ORDER BY run_id, day_number",
+        "SELECT * FROM seed_results ORDER BY comparison_id",
+    )
+    for query in queries:
+        assert stored.execute(query).fetchall() == without_storage.execute(
+            query
+        ).fetchall()
+    assert stored.execute("SELECT COUNT(*) FROM item_stockouts").fetchone()[0] or stored.execute(
+        "SELECT COUNT(*) FROM substitutions"
+    ).fetchone()[0] or stored.execute("SELECT COUNT(*) FROM waste_log").fetchone()[0]
+    stored.close()
+    without_storage.close()
 
 
 @pytest.mark.slow

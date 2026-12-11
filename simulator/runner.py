@@ -249,6 +249,30 @@ def run_seed(
             "ORDER BY run_id, day_number",
             run_ids,
         ),
+        "item_stockouts": _rows(
+            connection,
+            f"SELECT * FROM item_stockouts WHERE run_id IN ({placeholders}) "
+            "ORDER BY run_id, day_number, daypart, item_id",
+            run_ids,
+        ),
+        "substitutions": _rows(
+            connection,
+            f"SELECT * FROM substitutions WHERE run_id IN ({placeholders}) "
+            "ORDER BY run_id, day_number, daypart, guest_index",
+            run_ids,
+        ),
+        "waste_log": _rows(
+            connection,
+            f"SELECT * FROM waste_log WHERE run_id IN ({placeholders}) "
+            "ORDER BY run_id, day_number, ingredient_id",
+            run_ids,
+        ),
+        "purchase_orders": _rows(
+            connection,
+            f"SELECT * FROM purchase_orders WHERE run_id IN ({placeholders}) "
+            "ORDER BY run_id, placed_day, order_line_id",
+            run_ids,
+        ),
         "seed_results": _rows(
             connection, "SELECT * FROM seed_results ORDER BY policy_run_id", ()
         ),
@@ -294,6 +318,10 @@ def _store(connection: sqlite3.Connection, result: dict[str, Any]) -> None:
         _insert(connection, "simulation_worlds", result["worlds"])
         _insert(connection, "simulation_runs", result["simulation_runs"])
         _insert(connection, "policy_metrics_daily", result["policy_metrics_daily"])
+        _insert(connection, "item_stockouts", result.get("item_stockouts", []))
+        _insert(connection, "substitutions", result.get("substitutions", []))
+        _insert(connection, "waste_log", result.get("waste_log", []))
+        _insert(connection, "purchase_orders", result.get("purchase_orders", []))
         _insert(connection, "seed_results", result["seed_results"])
         _insert(connection, "world_vendor_drift", result["world_vendor_drift"])
         _insert(

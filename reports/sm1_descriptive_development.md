@@ -4,7 +4,7 @@
 
 - Mode: development (no tag check; all three worlds run)
 - Seeds: 1001-1003 (3 seed(s))
-- Code version: 6fb05eae6e9781f4dcd3b781af52874e916c7b07
+- Code version: 3b94998fe7ae3eb1996a4f620803802e37023992
 
 ## 3a. Cost of drift per arm
 
@@ -51,12 +51,12 @@ Per seed and vendor:
 
 ## 3c. During-episode results
 
-Unavailable: the aggregate benchmark database does not retain per-item/per-day stockouts or lost sales. No simulator schema or policy behaviour was changed.
+Plain totals for drifting-vendor items; no paired confidence interval.
 
-Episodes requiring detail:
-- Seed 1001, VND-03, episode 1: days 144-151 (orange/red hold; item-vendor metrics unavailable).
-- Seed 1002, VND-03, episode 1: days 153-160 (orange/red hold; item-vendor metrics unavailable).
-- Seed 1003, VND-03, episode 1: days 256-263 (orange/red hold; item-vendor metrics unavailable).
+| Vendor | Arm | Stockouts inside | Lost sales inside | Stockouts outside | Lost sales outside |
+| --- | --- | ---: | ---: | ---: | ---: |
+| VND-03 | baseline | 44.0 | $1,189.00 | 2345.0 | $105,537.00 |
+| VND-03 | lighthouse_v2 | 29.0 | $771.00 | 1965.0 | $83,190.00 |
 
 
 ## 3d. Lighthouse v2 late-rate estimate speed
@@ -65,21 +65,21 @@ The offline replay feeds delivery observations into `LighthousePolicy.d76_late_r
 
 | Seed | Vendor | Episode | Checkpoint | Day | Estimate | True rate |
 | ---: | --- | ---: | --- | ---: | ---: | ---: |
-| 1001 | VND-03 | 1 | trigger | 144 | 9.398% | 20.000% |
-| 1001 | VND-03 | 1 | hold_end | 151 | 8.993% | 20.000% |
-| 1001 | VND-03 | 1 | plus_30 | 174 | 8.491% | 5.000% |
-| 1002 | VND-03 | 1 | trigger | 153 | 6.738% | 20.000% |
-| 1002 | VND-03 | 1 | hold_end | 160 | 7.823% | 20.000% |
-| 1002 | VND-03 | 1 | plus_30 | 183 | 7.485% | 5.000% |
-| 1003 | VND-03 | 1 | trigger | 256 | 8.079% | 20.000% |
-| 1003 | VND-03 | 1 | hold_end | 263 | 8.723% | 20.000% |
-| 1003 | VND-03 | 1 | plus_30 | 286 | 8.039% | 5.000% |
+| 1001 | VND-03 | 1 | trigger | 144 | 8.712% | 20.000% |
+| 1001 | VND-03 | 1 | hold_end | 151 | 8.333% | 20.000% |
+| 1001 | VND-03 | 1 | plus_30 | 174 | 7.911% | 5.000% |
+| 1002 | VND-03 | 1 | trigger | 153 | 6.786% | 20.000% |
+| 1002 | VND-03 | 1 | hold_end | 160 | 7.877% | 20.000% |
+| 1002 | VND-03 | 1 | plus_30 | 183 | 7.530% | 5.000% |
+| 1003 | VND-03 | 1 | trigger | 256 | 8.114% | 20.000% |
+| 1003 | VND-03 | 1 | hold_end | 263 | 8.761% | 20.000% |
+| 1003 | VND-03 | 1 | plus_30 | 286 | 8.071% | 5.000% |
 
 Plain checkpoint summaries (no confidence interval):
 
-- trigger: estimate mean 8.072%, median 8.079%, range 6.738%-9.398%; true-rate range 20.000%-20.000%.
-- hold_end: estimate mean 8.513%, median 8.723%, range 7.823%-8.993%; true-rate range 20.000%-20.000%.
-- plus_30: estimate mean 8.005%, median 8.039%, range 7.485%-8.491%; true-rate range 5.000%-5.000%.
+- trigger: estimate mean 7.871%, median 8.114%, range 6.786%-8.712%; true-rate range 20.000%-20.000%.
+- hold_end: estimate mean 8.324%, median 8.333%, range 7.877%-8.761%; true-rate range 20.000%-20.000%.
+- plus_30: estimate mean 7.837%, median 7.911%, range 7.530%-8.071%; true-rate range 5.000%-5.000%.
 
 ## 3e. Storm variant
 
@@ -124,12 +124,12 @@ Per seed and vendor:
 
 ## 3f. Lesson-record follow-up
 
-Unavailable per lesson: the aggregate benchmark database does not retain per-item/per-day stockouts or per-ingredient/per-day waste. Lesson records present: 3.
+Plain totals during each orange/red episode; no paired confidence interval. Lesson records present: 3.
 
 Per lesson:
-- Seed 1001, VND-03, episode 1: stockouts unavailable; waste unavailable; VND-03 entered Orange same_day_late episode.
-- Seed 1002, VND-03, episode 1: stockouts unavailable; waste unavailable; VND-03 entered Orange same_day_late episode.
-- Seed 1003, VND-03, episode 1: stockouts unavailable; waste unavailable; VND-03 entered Orange same_day_late episode.
+- Seed 1001, VND-03, episode 1, days 144-151: baseline stockouts 20.0, waste $145.48; lighthouse_v2 stockouts 17.0, waste $164.16; VND-03 entered Orange same_day_late episode.
+- Seed 1002, VND-03, episode 1, days 153-160: baseline stockouts 12.0, waste $341.84; lighthouse_v2 stockouts 5.0, waste $477.87; VND-03 entered Orange same_day_late episode.
+- Seed 1003, VND-03, episode 1, days 256-263: baseline stockouts 12.0, waste $493.28; lighthouse_v2 stockouts 7.0, waste $621.22; VND-03 entered Orange same_day_late episode.
 
 ## Timing
 
@@ -137,25 +137,24 @@ Wall time per arm on one seed; development run only.
 
 | World mode | Seed | Seconds per arm |
 | --- | ---: | ---: |
-| sm1a | 1001 | 423.229 |
-| sm1a | 1002 | 423.586 |
-| sm1a | 1003 | 426.749 |
-| sm1a | mean | 424.521 |
-| drift-off | 1001 | 375.840 |
-| drift-off | 1002 | 375.401 |
-| drift-off | 1003 | 392.413 |
-| drift-off | mean | 381.218 |
-| sm1c | 1001 | 544.269 |
-| sm1c | 1002 | 543.657 |
-| sm1c | 1003 | 545.700 |
-| sm1c | mean | 544.542 |
+| sm1a | 1001 | 668.669 |
+| sm1a | 1002 | 672.138 |
+| sm1a | 1003 | 673.531 |
+| sm1a | mean | 671.446 |
+| drift-off | 1001 | 673.875 |
+| drift-off | 1002 | 674.528 |
+| drift-off | 1003 | 674.794 |
+| drift-off | mean | 674.399 |
+| sm1c | 1001 | 608.067 |
+| sm1c | 1002 | 638.009 |
+| sm1c | 1003 | 608.820 |
+| sm1c | mean | 618.299 |
 
 ## Assumptions
 
 - No episode checkpoint fell outside day 395 or before the first observation.
-- Offline estimation treats every scheduled delivery outcome through the checkpoint day as observed.
+- Lighthouse observes only delivery days on which it placed an order. An outcome for planned day d is finalized at the start of day d+1; therefore an end-of-day-d reconstruction uses ordered planned days through d, while a policy read on day d sees outcomes through d-1.
 
 ## Deviations
 
-- 3c and 3f cannot be populated from the retained aggregate data. The smallest future change is to persist `item_stockouts`, `substitutions` (for lost sales), and `waste_log` in `run_many`'s aggregate database, retaining item/ingredient IDs and day numbers.
-- Milestone-3 reporting did not alter the simulator schema or policy behaviour.
+- None. No policy or world behavior changed.
