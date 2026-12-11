@@ -1,14 +1,14 @@
 import sqlite3
-from copy import deepcopy
+import sys
 from types import SimpleNamespace
 
 import pytest
 
-from scripts import run_h1, run_sm1_descriptive
+from scripts import run_benchmark_aa, run_h1, run_sm1_descriptive
 from simulator import create_schema, load_config
 from simulator.inventory import run_simulation
 from simulator.lighthouse import LighthousePolicy
-from simulator.runner import BASELINE, PolicySpec, _store, run_seed
+from simulator.runner import BASELINE, PolicySpec, run_many
 from simulator.world import generate_world
 
 
@@ -262,10 +262,15 @@ def test_sm1_h1_uses_specific_title():
     assert run_h1._report_title("v2") == "# H1 on Benchmark v2 (D4, D6)"
 
 
-def test_operational_storage_does_not_change_scoring_tables():
+def _short_run_config() -> dict:
     config = load_config(menu_profile="moors_v2")
-    config["world"]["day_count"] = 8
-    config["world"]["policy_days"] = 7
+    config["world"]["day_count"] = 30
+    config["world"]["policy_days"] = 29
+    return config
+
+
+def test_operational_storage_is_opt_in_and_does_not_change_scoring_tables():
+    config = _short_run_config()
     policies = [
         BASELINE,
         PolicySpec(
@@ -273,42 +278,135 @@ def test_operational_storage_does_not_change_scoring_tables():
             factory="simulator.lighthouse:LighthousePolicy",
         ),
     ]
-    result = run_seed(
-        1001,
-        config,
-        "storage-check",
-        policies,
-        events=(),
-        world_mode="sm1a",
-    )
-    stored = sqlite3.connect(":memory:")
-    without_storage = sqlite3.connect(":memory:")
-    create_schema(stored)
-    create_schema(without_storage)
-    _store(stored, result)
-    stripped = deepcopy(result)
-    for table in (
+    off = sqlite3.connect(":memory:")
+    on = sqlite3.connect(":memory:")
+    tables = (
         "item_stockouts",
         "substitutions",
         "waste_log",
         "purchase_orders",
-    ):
-        stripped[table] = []
-    _store(without_storage, stripped)
+    )
+    run_many(
+        off,
+        [1001],
+        config,
+        "storage-off",
+        policies,
+        events=(),
+        world_mode="sm1a",
+    )
+    for table in tables:
+        assert off.execute(f"SELECT COUNT(*) FROM {table}").fetchone() == (0,)
+    run_many(
+        on,
+        [1001],
+        config,
+        "storage-on",
+        policies,
+        events=(),
+        world_mode="sm1a",
+        keep_item_rows=True,
+    )
+    for table in tables:
+        assert on.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0] > 0
     queries = (
-        "SELECT * FROM simulation_runs ORDER BY run_id",
-        "SELECT * FROM policy_metrics_daily ORDER BY run_id, day_number",
-        "SELECT * FROM seed_results ORDER BY comparison_id",
+        (
+            "SELECT seed, seed_set, policy, scenario, config_hash, "
+            "benchmark_version FROM simulation_runs ORDER BY policy"
+        ),
+        "SELECT day_number, revenue, purchases, inventory_value, waste, "
+        "stockouts, lost_sales, running_adjusted_profit "
+        "FROM policy_metrics_daily JOIN simulation_runs USING (run_id) "
+        "ORDER BY policy, day_number",
+        "SELECT seed, policy_profit - baseline_profit, baseline_revenue "
+        "FROM seed_results ORDER BY seed",
     )
     for query in queries:
-        assert stored.execute(query).fetchall() == without_storage.execute(
+        assert on.execute(query).fetchall() == off.execute(
             query
         ).fetchall()
-    assert stored.execute("SELECT COUNT(*) FROM item_stockouts").fetchone()[0] or stored.execute(
-        "SELECT COUNT(*) FROM substitutions"
-    ).fetchone()[0] or stored.execute("SELECT COUNT(*) FROM waste_log").fetchone()[0]
-    stored.close()
-    without_storage.close()
+    off.close()
+    on.close()
+
+
+@pytest.mark.parametrize("benchmark", ["v1", "v2", "sm1"])
+def test_h1_passes_item_storage_only_for_sm1(monkeypatch, tmp_path, benchmark):
+    reports = tmp_path / "reports"
+    reports.mkdir()
+    (reports / f"benchmark_{benchmark}_aa.md").write_text(
+        "- Result: **PASS**\n", encoding="utf-8"
+    )
+    captured = []
+
+    def stop(*args, **kwargs):
+        captured.append(kwargs.get("keep_item_rows"))
+        raise RuntimeError("stop")
+
+    monkeypatch.setattr(run_h1, "ROOT", tmp_path)
+    monkeypatch.setattr(run_h1, "_frozen_commit", lambda tag: "commit")
+    monkeypatch.setattr(run_h1, "run_many", stop)
+    monkeypatch.setattr(
+        sys, "argv", ["run_h1.py", "--benchmark", benchmark]
+    )
+    with pytest.raises(RuntimeError, match="stop"):
+        run_h1.main()
+    assert captured == [benchmark == "sm1"]
+
+
+@pytest.mark.parametrize("benchmark", ["v1", "v2", "sm1"])
+def test_aa_always_disables_item_storage(monkeypatch, tmp_path, benchmark):
+    captured = []
+
+    def stop(*args, **kwargs):
+        captured.append(kwargs.get("keep_item_rows"))
+        raise RuntimeError("stop")
+
+    monkeypatch.setattr(
+        run_benchmark_aa, "_frozen_code_matches", lambda tag: "commit"
+    )
+    monkeypatch.setattr(run_benchmark_aa, "run_many", stop)
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "run_benchmark_aa.py",
+            "--benchmark",
+            benchmark,
+            "--db",
+            str(tmp_path / "aa.sqlite"),
+            "--report",
+            str(tmp_path / "aa.md"),
+        ],
+    )
+    with pytest.raises(RuntimeError, match="stop"):
+        run_benchmark_aa.main()
+    assert captured == [False]
+
+
+@pytest.mark.parametrize(
+    ("seed_set", "selected_benchmark"),
+    [("development", None), ("benchmark", "sm1")],
+)
+def test_descriptive_modes_enable_item_storage(
+    monkeypatch, seed_set, selected_benchmark
+):
+    captured = []
+
+    def stop(*args, **kwargs):
+        captured.append(kwargs.get("keep_item_rows"))
+        raise RuntimeError("stop")
+
+    monkeypatch.setattr(run_sm1_descriptive, "run_many", stop)
+    with pytest.raises(RuntimeError, match="stop"):
+        run_sm1_descriptive._run_new_worlds(
+            sqlite3.connect(":memory:"),
+            load_config(menu_profile="moors_v2"),
+            [1001],
+            seed_set=seed_set,
+            selected_benchmark=selected_benchmark,
+            modes=["sm1a"],
+        )
+    assert captured == [True]
 
 
 @pytest.mark.slow

@@ -107,6 +107,7 @@ def main() -> None:
         seed_set="benchmark", workers=args.workers,
         world_mode="sm1a" if args.benchmark == "sm1" else "drift-off",
         selected_benchmark=args.benchmark,
+        keep_item_rows=args.benchmark == "sm1",
     )
     elapsed = time.time() - started
     summary = summarize(connection, results, label, lighthouse.name, seed_set="benchmark")

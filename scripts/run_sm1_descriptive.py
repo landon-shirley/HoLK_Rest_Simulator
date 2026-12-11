@@ -414,6 +414,7 @@ def _worlds(
                 seed_set=seed_set,
                 world_mode=mode,
                 selected_benchmark=selected_benchmark,
+                keep_item_rows=True,
             )
             for seed in seeds
         }
@@ -968,6 +969,7 @@ def _run_new_worlds(
             workers=workers,
             world_mode=mode,
             selected_benchmark=selected_benchmark,
+            keep_item_rows=True,
         )
     return results
 
