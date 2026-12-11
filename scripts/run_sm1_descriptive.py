@@ -414,7 +414,6 @@ def _worlds(
                 seed_set=seed_set,
                 world_mode=mode,
                 selected_benchmark=selected_benchmark,
-                keep_item_rows=True,
             )
             for seed in seeds
         }
@@ -838,6 +837,8 @@ def build_report(
                 f"{values['outside']['stockouts']:.1f} | "
                 f"{_money(values['outside']['lost_sales'])} |"
             )
+    if not episode_rows:
+        lines.append("- None. No drift episodes were generated.")
     lines.extend(
         [
             "",
@@ -859,6 +860,8 @@ def build_report(
             f"| {row['seed']} | {row['vendor_id']} | {row['episode_number']} | "
             f"{row['checkpoint']} | {row['day_number']} | {estimate} | {true_rate} |"
         )
+    if not checkpoints:
+        lines.append("- None. No estimator checkpoints were generated.")
     lines.extend(["", "Plain checkpoint summaries (no confidence interval):", ""])
     for checkpoint in ("trigger", "hold_end", "plus_30"):
         values = [
@@ -914,6 +917,8 @@ def build_report(
                 f"{lesson['episode_number']}, days {episode['start_day']}-"
                 f"{episode['end_day']}: {values}; {lesson['title']}."
             )
+    if not any(worlds[SM1A][seed].lesson_records for seed in seeds):
+        lines.append("- None. No lesson records were generated.")
     lines.extend(
         [
             "",
