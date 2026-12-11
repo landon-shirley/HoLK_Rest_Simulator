@@ -974,7 +974,7 @@ def _run_new_worlds(
     return results
 
 
-def run_official() -> tuple[Path, str]:
+def run_official(workers: int = 1) -> tuple[Path, str]:
     frozen_commit = _frozen_commit()
     if not H1_REPORT.exists() or not H1_DB.exists():
         raise SystemExit(
@@ -999,6 +999,7 @@ def run_official() -> tuple[Path, str]:
         seed_set="benchmark",
         selected_benchmark="sm1",
         modes=(DRIFT_OFF, SM1C),
+        workers=workers,
     )
     _copy_h1_runs(connection, H1_DB)
     worlds = _worlds(config, seeds, "benchmark", "sm1")
@@ -1026,7 +1027,9 @@ def run_official() -> tuple[Path, str]:
     return OFFICIAL_REPORT, report
 
 
-def run_development(seeds: Sequence[int]) -> tuple[Path, str]:
+def run_development(
+    seeds: Sequence[int], workers: int = 1
+) -> tuple[Path, str]:
     config = load_config(menu_profile="moors_v2")
     DEVELOPMENT_DB.parent.mkdir(parents=True, exist_ok=True)
     if DEVELOPMENT_DB.exists():
@@ -1038,7 +1041,7 @@ def run_development(seeds: Sequence[int]) -> tuple[Path, str]:
         seeds,
         seed_set="development",
         selected_benchmark=None,
-        workers=min(3, len(seeds)),
+        workers=workers,
     )
     worlds = _worlds(config, seeds, "development", None)
     report = build_report(
@@ -1062,14 +1065,15 @@ def main() -> None:
     mode.add_argument("--benchmark", choices=("sm1",))
     mode.add_argument("--development", action="store_true")
     parser.add_argument("--seeds", default="1001-1030")
+    parser.add_argument("--workers", type=int, default=1)
     args = parser.parse_args()
     if args.benchmark:
         if args.seeds != "1001-1030":
             parser.error("--seeds is only valid with --development")
-        report_path, report = run_official()
+        report_path, report = run_official(workers=args.workers)
     else:
         seeds = parse_development_seeds(args.seeds)
-        report_path, report = run_development(seeds)
+        report_path, report = run_development(seeds, workers=args.workers)
     print(report)
     print(f"Report: {report_path}")
 

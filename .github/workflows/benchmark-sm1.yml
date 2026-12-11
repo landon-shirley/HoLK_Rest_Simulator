@@ -1,0 +1,218 @@
+name: Benchmark SM-1
+
+on:
+  workflow_dispatch:
+    inputs:
+      run:
+        description: Benchmark phase to run
+        required: true
+        type: choice
+        options:
+          - dev
+          - aa
+          - h1
+          - descriptive
+      aa_run_id:
+        description: A/A workflow run ID required for H1
+        required: false
+        type: string
+      h1_run_id:
+        description: H-SM1 workflow run ID required for descriptive
+        required: false
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 350
+
+    steps:
+      - name: Checkout development commit
+        if: inputs.run == 'dev'
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Checkout frozen SM-1
+        if: inputs.run != 'dev'
+        uses: actions/checkout@v4
+        with:
+          ref: sm1-v1
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13.18"
+          cache: pip
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Require A/A run ID for H1
+        if: inputs.run == 'h1'
+        shell: bash
+        env:
+          AA_RUN_ID: ${{ inputs.aa_run_id }}
+        run: |
+          if [[ -z "$AA_RUN_ID" ]]; then
+            echo "::error::aa_run_id is required when run is h1."
+            exit 1
+          fi
+          if [[ ! "$AA_RUN_ID" =~ ^[0-9]+$ ]]; then
+            echo "::error::aa_run_id must be a numeric GitHub Actions run ID."
+            exit 1
+          fi
+      - name: Download A/A artifact for H1
+        if: inputs.run == 'h1'
+        uses: actions/download-artifact@v4
+        with:
+          name: benchmark-sm1-aa-${{ inputs.aa_run_id }}
+          path: aa-artifact
+          repository: ${{ github.repository }}
+          run-id: ${{ inputs.aa_run_id }}
+          github-token: ${{ github.token }}
+      - name: Restore A/A report for H1
+        if: inputs.run == 'h1'
+        shell: bash
+        env:
+          AA_RUN_ID: ${{ inputs.aa_run_id }}
+        run: |
+          source_report="aa-artifact/reports/benchmark_sm1_aa.md"
+          if [[ ! -f "$source_report" ]]; then
+            echo "::error::A/A artifact from workflow run $AA_RUN_ID is missing reports/benchmark_sm1_aa.md."
+            exit 1
+          fi
+          mkdir -p reports
+          cp "$source_report" reports/benchmark_sm1_aa.md
+      - name: Require H-SM1 run ID for descriptive
+        if: inputs.run == 'descriptive'
+        shell: bash
+        env:
+          H1_RUN_ID: ${{ inputs.h1_run_id }}
+        run: |
+          if [[ -z "$H1_RUN_ID" ]]; then
+            echo "::error::h1_run_id is required when run is descriptive."
+            exit 1
+          fi
+          if [[ ! "$H1_RUN_ID" =~ ^[0-9]+$ ]]; then
+            echo "::error::h1_run_id must be a numeric GitHub Actions run ID."
+            exit 1
+          fi
+      - name: Download H-SM1 artifact for descriptive
+        if: inputs.run == 'descriptive'
+        uses: actions/download-artifact@v4
+        with:
+          name: benchmark-sm1-h1-${{ inputs.h1_run_id }}
+          path: h1-artifact
+          repository: ${{ github.repository }}
+          run-id: ${{ inputs.h1_run_id }}
+          github-token: ${{ github.token }}
+      - name: Restore H-SM1 outputs for descriptive
+        if: inputs.run == 'descriptive'
+        shell: bash
+        env:
+          H1_RUN_ID: ${{ inputs.h1_run_id }}
+        run: |
+          source_report="h1-artifact/reports/benchmark_sm1_h1.md"
+          source_database="h1-artifact/results/benchmark_sm1_h1.sqlite"
+          if [[ ! -f "$source_report" ]]; then
+            echo "::error::H-SM1 artifact from workflow run $H1_RUN_ID is missing reports/benchmark_sm1_h1.md."
+            exit 1
+          fi
+          if [[ ! -f "$source_database" ]]; then
+            echo "::error::H-SM1 artifact from workflow run $H1_RUN_ID is missing results/benchmark_sm1_h1.sqlite."
+            exit 1
+          fi
+          mkdir -p reports results
+          cp "$source_report" reports/benchmark_sm1_h1.md
+          cp "$source_database" results/benchmark_sm1_h1.sqlite
+      - name: Record environment
+        shell: bash
+        env:
+          AA_RUN_ID: ${{ inputs.aa_run_id }}
+          H1_RUN_ID: ${{ inputs.h1_run_id }}
+        run: |
+          {
+            echo '$ python --version'
+            python --version
+            echo
+            echo '$ pip freeze'
+            pip freeze
+            echo
+            echo '$ uname -a'
+            uname -a
+            echo
+            echo '$ nproc'
+            nproc
+            echo
+            echo '$ git rev-parse HEAD'
+            git rev-parse HEAD
+            echo
+            echo '$ aa_run_id'
+            printf '%s\n' "${AA_RUN_ID:-<not supplied>}"
+            echo
+            echo '$ h1_run_id'
+            printf '%s\n' "${H1_RUN_ID:-<not supplied>}"
+          } | tee benchmark-sm1-environment.txt
+      - name: Run SM-1 development timing
+        if: inputs.run == 'dev'
+        run: python scripts/run_sm1_descriptive.py --development --seeds 1001-1003 --workers 4
+      - name: Run SM-1 A/A
+        if: inputs.run == 'aa'
+        run: python scripts/run_benchmark_aa.py --benchmark sm1 --workers 4
+      - name: Run H-SM1
+        if: inputs.run == 'h1'
+        run: python scripts/run_h1.py --benchmark sm1 --workers 4
+      - name: Run SM-1 descriptive
+        if: inputs.run == 'descriptive'
+        run: python scripts/run_sm1_descriptive.py --benchmark sm1 --workers 4
+      - name: Upload development outputs
+        if: ${{ always() && inputs.run == 'dev' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: benchmark-sm1-dev-${{ github.run_id }}
+          if-no-files-found: error
+          path: |
+            benchmark-sm1-environment.txt
+            reports/sm1_descriptive_development.md
+            results/sm1_descriptive_development.sqlite
+      - name: Upload A/A outputs
+        if: ${{ always() && inputs.run == 'aa' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: benchmark-sm1-aa-${{ github.run_id }}
+          if-no-files-found: error
+          path: |
+            benchmark-sm1-environment.txt
+            reports/benchmark_sm1_aa.md
+            results/benchmark_sm1_aa.sqlite
+      - name: Upload H-SM1 outputs
+        if: ${{ always() && inputs.run == 'h1' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: benchmark-sm1-h1-${{ github.run_id }}
+          if-no-files-found: error
+          path: |
+            benchmark-sm1-environment.txt
+            reports/benchmark_sm1_h1.md
+            results/benchmark_sm1_h1.sqlite
+      - name: Upload descriptive outputs
+        if: ${{ always() && inputs.run == 'descriptive' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: benchmark-sm1-descriptive-${{ github.run_id }}
+          if-no-files-found: error
+          path: |
+            benchmark-sm1-environment.txt
+            reports/benchmark_sm1_descriptive.md
+            results/benchmark_sm1_descriptive.sqlite
+      - name: Check disk usage
+        if: ${{ always() }}
+        shell: bash
+        run: |
+          df -h .
+          for directory in results reports; do
+            if [[ -d "$directory" ]]; then
+              find "$directory" -type f -printf '%s bytes %p\n' | sort
+            fi
+          done

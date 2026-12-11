@@ -409,6 +409,44 @@ def test_descriptive_modes_enable_item_storage(
     assert captured == [True]
 
 
+def test_short_descriptive_results_do_not_depend_on_worker_count():
+    config = _short_run_config()
+    connections = [sqlite3.connect(":memory:"), sqlite3.connect(":memory:")]
+    try:
+        serial = run_sm1_descriptive._run_new_worlds(
+            connections[0],
+            config,
+            [1001],
+            seed_set="development",
+            selected_benchmark=None,
+            workers=1,
+        )
+        parallel = run_sm1_descriptive._run_new_worlds(
+            connections[1],
+            config,
+            [1001],
+            seed_set="development",
+            selected_benchmark=None,
+            workers=4,
+        )
+
+        def without_timings(value):
+            if isinstance(value, dict):
+                return {
+                    key: without_timings(item)
+                    for key, item in value.items()
+                    if key not in {"created_at", "elapsed_seconds"}
+                }
+            if isinstance(value, list):
+                return [without_timings(item) for item in value]
+            return value
+
+        assert without_timings(parallel) == without_timings(serial)
+    finally:
+        for connection in connections:
+            connection.close()
+
+
 @pytest.mark.slow
 def test_development_descriptive_report_covers_all_world_modes(monkeypatch, tmp_path):
     database = tmp_path / "sm1_descriptive_development.sqlite"
