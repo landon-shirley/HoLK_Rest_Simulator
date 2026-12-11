@@ -269,6 +269,29 @@ def _short_run_config() -> dict:
     return config
 
 
+@pytest.mark.parametrize(
+    ("seed_set", "selected_benchmark"),
+    [("development", None), ("benchmark", "sm1")],
+)
+def test_worlds_support_development_and_official_arguments(
+    seed_set, selected_benchmark
+):
+    config = _short_run_config()
+    if selected_benchmark:
+        config["seed_policy"]["benchmark"] = {"minimum": 1000, "maximum": 1999}
+        config["benchmark_sm1"] = {"version": "sm1", "seeds": [1001]}
+
+    worlds = run_sm1_descriptive._worlds(
+        config,
+        [1001],
+        seed_set,
+        selected_benchmark,
+    )
+
+    assert set(worlds) == {"sm1a", "drift-off", "sm1c"}
+    assert all(set(mode_worlds) == {1001} for mode_worlds in worlds.values())
+
+
 def test_operational_storage_is_opt_in_and_does_not_change_scoring_tables():
     config = _short_run_config()
     policies = [
@@ -445,6 +468,40 @@ def test_short_descriptive_results_do_not_depend_on_worker_count():
     finally:
         for connection in connections:
             connection.close()
+
+
+def test_development_descriptive_report_smoke_on_short_world(
+    monkeypatch, tmp_path
+):
+    config = _short_run_config()
+    config["world"]["day_count"] = 3
+    config["world"]["policy_days"] = 2
+    database = tmp_path / "sm1_descriptive_development.sqlite"
+    report = tmp_path / "sm1_descriptive_development.md"
+    monkeypatch.setattr(
+        run_sm1_descriptive,
+        "load_config",
+        lambda *args, **kwargs: config,
+    )
+    monkeypatch.setattr(run_sm1_descriptive, "DEVELOPMENT_DB", database)
+    monkeypatch.setattr(run_sm1_descriptive, "DEVELOPMENT_REPORT", report)
+
+    report_path, text = run_sm1_descriptive.run_development([1001], workers=1)
+
+    assert report_path == report
+    assert report.read_text(encoding="utf-8") == text
+    for heading in (
+        "## 3a. Cost of drift per arm",
+        "## 3b. Answer-key summary",
+        "## 3c. During-episode results",
+        "## 3d. Lighthouse v2 late-rate estimate speed",
+        "## 3e. Storm variant",
+        "## 3f. Lesson-record follow-up",
+    ):
+        assert heading in text
+    assert "- None. No drift episodes were generated." in text
+    assert "- None. No estimator checkpoints were generated." in text
+    assert "- None. No lesson records were generated." in text
 
 
 @pytest.mark.slow
